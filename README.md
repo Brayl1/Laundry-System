@@ -1,4 +1,4 @@
-,# Laundry Shop
+## Laundry Shop
 
 A point-of-sale and shop-management web app for a laundry shop. Cashiers take orders and run the washers from a
 live dashboard. Admins manage staff, prices, stock and reports from a separate admin panel.
