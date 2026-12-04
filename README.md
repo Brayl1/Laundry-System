@@ -5,6 +5,16 @@ live dashboard. Admins manage staff, prices, stock and reports from a separate a
 
 Built with React, TypeScript, Vite and Tailwind CSS. Supabase provides the database, sign-in and live updates.
 
+## Team
+
+| Member | GitHub |
+|---|---|
+| Brayl1 | [@Brayl1](https://github.com/Brayl1) |
+| KvassAndVodka | [@KvassAndVodka](https://github.com/KvassAndVodka) |
+| _Add each remaining member's name_ | _@their-username_ |
+
+Every change goes through an issue and a pull request. See `.github/pull_request_template.md`.
+
 ## Features
 
 **Cashier side**
@@ -97,6 +107,7 @@ The schema lives in `supabase/migrations`, applied in filename order:
 | `20261030100100_assign_machines.sql` | Washer assignment and `start_order` |
 | `20261101000000_advanced_features.sql` | Ledger, inventory, audit log, SMS log, machine service, tracking |
 | `20261102000000_shelf_map.sql` | Shelves and bins |
+| `20261103000000_revision.sql` | Payments, stock movements, customer balances, report function, sign-up and read-policy fixes, wider audit log, soft deletes |
 
 **Hosted project:** link it once, then push the migrations.
 
@@ -120,7 +131,7 @@ project or by creating a user and setting its role to `admin` in `public.profile
 `npm run db:reset`. This applies every migration and the seed.
 
 **Main tables:** `profiles`, `customers`, `settings`, `addons`, `machines`, `orders`, `order_addons`,
-`ledger_entries`, `supplies`, `audit_log`, `sms_log`, `shelves`, `shelf_bins`. Orders are read through the
+`payments`, `ledger_entries`, `supplies`, `stock_movements`, `audit_log`, `sms_log`, `shelves`, `shelf_bins`. Orders are read through the
 `order_details` view.
 
 ### SMS (optional)
@@ -178,7 +189,9 @@ dashboard, which composes other features.
 - Every table has row-level security. Staff can read and take orders; only admins can change prices, machines,
   shelves and staff.
 - Staff accounts are managed through admin-only database functions. The browser never touches the `auth` schema.
-- Deactivated accounts are blocked at sign-in and for order writes.
+- Deactivated accounts are blocked at sign-in, for order writes and for every read policy.
+- Self-signup is off (`supabase/config.toml` locally; on the hosted project switch off **Allow new users to sign up** under Authentication). A sign-up never chooses its own role: only `admin_create_staff` and `seed.sql` create active staff.
+- SMS goes only through the `send-sms` function, which checks the caller is active staff, texts only customers' numbers and limits how often.
 - The anon key is public by design. The `service_role` key must never be placed in the app or in Vercel's
   `VITE_` variables.
 - `.env.local` is ignored by git. Do not commit it.
