@@ -102,19 +102,20 @@ export function OrderTicket({ order: o, now, onAdvance, onStart, onDry, onPay, o
 
         {balance > 0 && (
           <Button className="mt-3" variant="outline" fullWidth icon={<Wallet className="size-3.5" />} onClick={() => onPay(o)}>
-            Record payment · {peso(balance)} due
+            Collect {peso(balance)}
           </Button>
         )}
 
-        <div className={cn('mt-3 grid gap-2', o.status === 'done' ? 'grid-cols-[auto_1fr]' : 'grid-cols-1')}>
-          {o.status === 'done' && (
-            <Button variant="outline" icon={<Archive className="size-3.5" />} onClick={() => onShelf(o)}>
-              {o.shelfLocation ? 'Move' : 'Shelf'}
-            </Button>
-          )}
+        {/* Stacked, not side by side: the board columns are narrow, and two full-size buttons do not fit in one row. */}
+        <div className="mt-3 grid grid-cols-1 gap-2">
           <Button fullWidth variant={step.variant} onClick={() => (o.status === 'pending' ? onStart(o) : o.status === 'washing' ? onDry(o) : onAdvance(o.id, step.to))}>
             {step.label}
           </Button>
+          {o.status === 'done' && (
+            <Button fullWidth variant="outline" icon={<Archive className="size-3.5" />} onClick={() => onShelf(o)}>
+              {o.shelfLocation ? 'Move shelf' : 'Put on shelf'}
+            </Button>
+          )}
         </div>
       </div>
     </motion.li>

@@ -16,9 +16,9 @@ const variants: Record<Variant, string> = {
 }
 
 const sizes: Record<Size, string> = {
-  sm: 'h-9 px-3 text-xs gap-1.5',
-  md: 'h-10 px-4 text-sm gap-2',
-  lg: 'h-12 px-5 text-sm gap-2',
+  sm: 'min-h-9 py-1.5 px-3 text-xs gap-1.5',
+  md: 'min-h-10 py-2 px-4 text-sm gap-2',
+  lg: 'min-h-12 py-2 px-5 text-sm gap-2',
 }
 
 export interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
@@ -44,7 +44,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       whileTap={inactive ? undefined : { scale: 0.97 }}
       transition={{ type: 'spring', stiffness: 500, damping: 30 }}
       className={cn(
-        'inline-flex items-center justify-center rounded-lg font-medium transition-colors',
+        // min-h, not h: a label that wraps makes the button taller instead of spilling out of it.
+        'inline-flex items-center justify-center rounded-lg text-center leading-tight font-medium transition-colors',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500',
         'disabled:cursor-not-allowed',
         variants[variant],
