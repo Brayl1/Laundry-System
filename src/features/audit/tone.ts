@@ -21,10 +21,13 @@ export type AuditTone = 'red' | 'green' | 'amber' | 'blue' | 'slate'
 export function auditTone(e: Pick<AuditEntry, 'action' | 'entity' | 'summary' | 'details'>): AuditTone {
   if (e.action === 'delete') return 'red'
   if (e.entity === 'order_payments') return 'green'
-  if (e.entity === 'ledger_entries') return e.summary.startsWith('Recorded payment') ? 'green' : 'amber'
+  if (e.entity === 'ledger_entries') return e.summary.startsWith('Recorded') ? 'green' : e.summary.startsWith('Reversed') ? 'red' : 'amber'
+  if (e.entity === 'stock_movements') return e.summary.startsWith('Stock restock') ? 'green' : 'slate'
   if (e.entity === 'orders') {
     if (e.action === 'create') return 'green'
-    const changed = Object.keys(e.details ?? {})
+    // The list is loaded without details (issue #12); the summary says what changed.
+    if (e.details === null) return /: \w+ to \w+$| stored at /.test(e.summary) ? 'blue' : 'red'
+    const changed = Object.keys(e.details)
     const onlyStatusOrShelf = changed.length > 0 && changed.every((k) => k === 'status' || k === 'shelf_location' || k === 'shelf_bin_id' || k === 'shelf_note')
     return onlyStatusOrShelf ? 'blue' : 'red'
   }

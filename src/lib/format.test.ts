@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { timeAgo } from './format'
+import { paidStatusLabel, paymentLabel, timeAgo } from './format'
 
 describe('timeAgo', () => {
   const now = new Date('2026-10-30T12:00:00Z').getTime()
@@ -14,5 +14,18 @@ describe('timeAgo', () => {
 
   it('never goes negative when the clock is slightly behind the server', () => {
     expect(timeAgo(ago(-5_000), now)).toBe('Just now')
+  })
+})
+
+describe('payment labels (BR18)', () => {
+  it('names an order saved with no payment as unpaid', () => {
+    expect(paymentLabel(null)).toBe('Unpaid')
+    expect(paymentLabel('qr')).toBe('QR Code')
+  })
+
+  it('tells paid, part paid and unpaid apart', () => {
+    expect(paidStatusLabel({ amountPaid: 80, balance: 0 })).toBe('Paid')
+    expect(paidStatusLabel({ amountPaid: 30, balance: 50 })).toBe('Part paid')
+    expect(paidStatusLabel({ amountPaid: 0, balance: 80 })).toBe('Unpaid')
   })
 })

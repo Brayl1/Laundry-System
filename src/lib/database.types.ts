@@ -25,42 +25,42 @@ export type Database = {
           Tables: {
             "addons": {
                   Row: {
-                    "active": boolean,"created_at": string,"id": string,"name": string,"price": number,"sort": number
+                    "active": boolean,"created_at": string,"deleted_at": string | null,"id": string,"name": string,"price": number,"sort": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"name": string,"price": number,"sort"?: number
+                    "active"?: boolean,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name": string,"price": number,"sort"?: number
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"id"?: string,"name"?: string,"price"?: number,"sort"?: number
+                    "active"?: boolean,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"name"?: string,"price"?: number,"sort"?: number
                   }
                   Relationships: [
                     
                   ]
                 },"customers": {
                   Row: {
-                    "created_at": string,"id": string,"name": string,"phone": string
+                    "address": string | null,"created_at": string,"id": string,"name": string,"phone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"name": string,"phone": string
+                    "address"?: string | null,"created_at"?: string,"id"?: string,"name": string,"phone": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"name"?: string,"phone"?: string
+                    "address"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"phone"?: string
                   }
                   Relationships: [
                     
                   ]
                 },"machines": {
                   Row: {
-                    "created_at": string,"id": string,"label": string,"loads_since_service": number,"last_serviced_date": string | null,"machine_type": string,"service_every": number,"status": Database["public"]['Enums']["machine_status"]
+                    "created_at": string,"deleted_at": string | null,"id": string,"label": string,"loads_since_service": number,"last_serviced_date": string | null,"machine_type": string,"service_every": number,"status": Database["public"]['Enums']["machine_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"label": string,"loads_since_service"?: number,"last_serviced_date"?: string | null,"machine_type"?: string,"service_every"?: number,"status"?: Database["public"]['Enums']["machine_status"]
+                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"label": string,"loads_since_service"?: number,"last_serviced_date"?: string | null,"machine_type"?: string,"service_every"?: number,"status"?: Database["public"]['Enums']["machine_status"]
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"label"?: string,"loads_since_service"?: number,"last_serviced_date"?: string | null,"machine_type"?: string,"service_every"?: number,"status"?: Database["public"]['Enums']["machine_status"]
+                    "created_at"?: string,"deleted_at"?: string | null,"id"?: string,"label"?: string,"loads_since_service"?: number,"last_serviced_date"?: string | null,"machine_type"?: string,"service_every"?: number,"status"?: Database["public"]['Enums']["machine_status"]
                   }
                   Relationships: [
                     
@@ -99,14 +99,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "cashier_id": string,"code": string,"created_at": string,"customer_id": string | null,"customer_type": Database["public"]['Enums']["customer_type"],"id": string,"machine_id": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"price_per_kg": number,"service_type": Database["public"]['Enums']["service_type"],"shelf_bin_id": string | null,"shelf_note": string | null,"ready_at": string | null,"claimed_at": string | null,"storage_fee": number,"status": Database["public"]['Enums']["order_status"],"wash_amount": number,"subtotal": number,"updated_at": string,"weight_kg": number
+                    "cashier_id": string,"code": string,"created_at": string,"customer_id": string | null,"customer_type": Database["public"]['Enums']["customer_type"],"id": string,"machine_id": string | null,"notes": string | null,"payment_method": Database["public"]['Enums']["payment_method"] | null,"price_per_kg": number,"service_type": Database["public"]['Enums']["service_type"],"shelf_bin_id": string | null,"shelf_note": string | null,"ready_at": string | null,"claimed_at": string | null,"storage_fee": number,"status": Database["public"]['Enums']["order_status"],"wash_amount": number,"subtotal": number,"updated_at": string,"weight_kg": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "cashier_id": string,"code": string,"created_at"?: string,"customer_id"?: string | null,"customer_type": Database["public"]['Enums']["customer_type"],"id"?: string,"machine_id"?: string | null,"payment_method": Database["public"]['Enums']["payment_method"],"price_per_kg": number,"service_type": Database["public"]['Enums']["service_type"],"shelf_bin_id"?: string | null,"shelf_note"?: string | null,"ready_at"?: string | null,"claimed_at"?: string | null,"storage_fee"?: number,"status"?: Database["public"]['Enums']["order_status"],"wash_amount": number,"subtotal": number,"updated_at"?: string,"weight_kg": number
+                    "cashier_id": string,"code": string,"created_at"?: string,"customer_id"?: string | null,"customer_type": Database["public"]['Enums']["customer_type"],"id"?: string,"machine_id"?: string | null,"payment_method": Database["public"]['Enums']["payment_method"] | null,"price_per_kg": number,"service_type": Database["public"]['Enums']["service_type"],"shelf_bin_id"?: string | null,"shelf_note"?: string | null,"ready_at"?: string | null,"claimed_at"?: string | null,"storage_fee"?: number,"status"?: Database["public"]['Enums']["order_status"],"wash_amount": number,"subtotal": number,"updated_at"?: string,"weight_kg": number
                   }
                   Update: {
-                    "cashier_id"?: string,"code"?: string,"created_at"?: string,"customer_id"?: string | null,"customer_type"?: Database["public"]['Enums']["customer_type"],"id"?: string,"machine_id"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"],"price_per_kg"?: number,"service_type"?: Database["public"]['Enums']["service_type"],"shelf_bin_id"?: string | null,"shelf_note"?: string | null,"ready_at"?: string | null,"claimed_at"?: string | null,"storage_fee"?: number,"status"?: Database["public"]['Enums']["order_status"],"wash_amount"?: number,"subtotal"?: number,"updated_at"?: string,"weight_kg"?: number
+                    "cashier_id"?: string,"code"?: string,"created_at"?: string,"customer_id"?: string | null,"customer_type"?: Database["public"]['Enums']["customer_type"],"id"?: string,"machine_id"?: string | null,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"price_per_kg"?: number,"service_type"?: Database["public"]['Enums']["service_type"],"shelf_bin_id"?: string | null,"shelf_note"?: string | null,"ready_at"?: string | null,"claimed_at"?: string | null,"storage_fee"?: number,"status"?: Database["public"]['Enums']["order_status"],"wash_amount"?: number,"subtotal"?: number,"updated_at"?: string,"weight_kg"?: number
                   }
                   Relationships: [
                     {
@@ -170,7 +170,7 @@ isOneToOne: false
                   ]
                 },"order_details": {
                   Row: {
-                    "addons": Json | null,"cashier_id": string,"cashier_name": string | null,"code": string,"created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"customer_type": Database["public"]['Enums']["customer_type"],"id": string,"machine_id": string | null,"machine_label": string | null,"payment_method": Database["public"]['Enums']["payment_method"],"price_per_kg": number,"service_type": Database["public"]['Enums']["service_type"],"shelf_bin_id": string | null,"shelf_location": string | null,"shelf_note": string | null,"ready_at": string | null,"storage_charge": number,"amount_paid": number,"status": Database["public"]['Enums']["order_status"],"subtotal": number,"total": number,"weight_kg": number
+                    "addons": Json | null,"cashier_id": string,"cashier_name": string | null,"code": string,"created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"customer_type": Database["public"]['Enums']["customer_type"],"id": string,"machine_id": string | null,"machine_label": string | null,"payment_method": Database["public"]['Enums']["payment_method"] | null,"price_per_kg": number,"service_type": Database["public"]['Enums']["service_type"],"shelf_bin_id": string | null,"shelf_location": string | null,"shelf_note": string | null,"ready_at": string | null,"storage_charge": number,"amount_paid": number,"status": Database["public"]['Enums']["order_status"],"subtotal": number,"total": number,"weight_kg": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -218,7 +218,7 @@ isOneToOne: false
 "customer_type": Database["public"]['Enums']["customer_type"],
 "id": string,
 "machine_id": string | null,
-"payment_method": Database["public"]['Enums']["payment_method"],
+"payment_method": Database["public"]['Enums']["payment_method"] | null,
 "price_per_kg": number,
 "service_type": Database["public"]['Enums']["service_type"],
 "status": Database["public"]['Enums']["order_status"],

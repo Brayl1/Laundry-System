@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Printer } from 'lucide-react'
 import type { OrderDetail, OrderStatus } from '@/lib/types'
-import { customerTypeLabel, formatDateTime, paymentMethodLabel, peso, serviceTypeLabel } from '@/lib/format'
+import { customerTypeLabel, formatDateTime, paidStatusLabel, paymentLabel, peso, serviceTypeLabel } from '@/lib/format'
 import { Button } from '@/shared/ui'
 import { StatusSelect } from './StatusSelect'
 
@@ -11,9 +11,10 @@ interface OrdersTableProps {
   orders: OrderDetail[]
   onStatusChange: (id: string, status: OrderStatus) => void
   onPrint: (order: OrderDetail) => void
+  onPay: (order: OrderDetail) => void
 }
 
-export function OrdersTable({ orders, onStatusChange, onPrint }: OrdersTableProps) {
+export function OrdersTable({ orders, onStatusChange, onPrint, onPay }: OrdersTableProps) {
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
       <table className="w-full min-w-[60rem] text-left text-sm">
@@ -42,7 +43,10 @@ export function OrdersTable({ orders, onStatusChange, onPrint }: OrdersTableProp
                 <td className="px-4 py-3">{o.customerName ?? customerTypeLabel[o.customerType]}</td>
                 <td className="px-4 py-3 whitespace-nowrap">{serviceTypeLabel[o.serviceType]}</td>
                 <td className="px-4 py-3 whitespace-nowrap">{o.weightKg} kg</td>
-                <td className="px-4 py-3 whitespace-nowrap">{paymentMethodLabel[o.paymentMethod]}</td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {paymentLabel(o.paymentMethod)}
+                  {o.balance > 0 && <p className="text-xs font-medium text-red-700">{paidStatusLabel(o)}, owes {peso(o.balance)}</p>}
+                </td>
                 <td className="px-4 py-3 whitespace-nowrap">{peso(o.total)}</td>
                 <td className="px-4 py-3 whitespace-nowrap">{o.machineLabel ?? '–'}</td>
                 <td className="px-4 py-3">{o.cashierName}</td>
@@ -50,9 +54,16 @@ export function OrdersTable({ orders, onStatusChange, onPrint }: OrdersTableProp
                   <StatusSelect value={o.status} orderCode={o.code} onChange={(s) => onStatusChange(o.id, s)} />
                 </td>
                 <td className="px-4 py-3">
-                  <Button variant="ghost" size="sm" icon={<Printer className="size-3.5" />} onClick={() => onPrint(o)}>
-                    Print
-                  </Button>
+                  <div className="flex gap-1">
+                    <Button variant="ghost" size="sm" icon={<Printer className="size-3.5" />} onClick={() => onPrint(o)}>
+                      Print
+                    </Button>
+                    {o.balance > 0 && (
+                      <Button variant="success" size="sm" onClick={() => onPay(o)}>
+                        Add payment
+                      </Button>
+                    )}
+                  </div>
                 </td>
               </motion.tr>
             ))}

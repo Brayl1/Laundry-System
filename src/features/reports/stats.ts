@@ -1,4 +1,4 @@
-import type { OrderDetail, PaymentMethod } from '@/lib/types'
+import type { PaymentMethod } from '@/lib/types'
 import { localDateKey } from '@/lib/format'
 
 export type RangeKey = 'today' | '7d' | '30d' | 'all'
@@ -40,53 +40,7 @@ export interface ReportSummary {
 }
 
 const dayLabel = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-
-export function summarize(orders: OrderDetail[], start: Date | null, now = new Date()): ReportSummary {
-  const byDay = new Map<string, DailyPoint>()
-
-  // With a fixed range, show every day (including empty ones) so gaps are visible.
-  if (start) {
-    for (const d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) {
-      byDay.set(localDateKey(d), { date: localDateKey(d), label: dayLabel(d), income: 0, orders: 0 })
-    }
-  }
-
-  const summary: ReportSummary = {
-    totalOrders: orders.length,
-    totalWeight: 0,
-    totalIncome: 0,
-    avgOrderValue: 0,
-    daily: [],
-    payments: { cash: 0, qr: 0 },
-    walkIn: 0,
-    returning: 0,
-    selfService: 0,
-    fullService: 0,
-  }
-
-  for (const o of orders) {
-    summary.totalWeight += o.weightKg
-    summary.totalIncome += o.total
-    summary.payments[o.paymentMethod] += 1
-    if (o.customerType === 'walk-in') summary.walkIn += 1
-    else summary.returning += 1
-    if (o.serviceType === 'self-service') summary.selfService += 1
-    else summary.fullService += 1
-
-    const created = new Date(o.createdAt)
-    const key = localDateKey(created)
-    const point = byDay.get(key) ?? { date: key, label: dayLabel(created), income: 0, orders: 0 }
-    point.income += o.total
-    point.orders += 1
-    byDay.set(key, point)
-  }
-
-  summary.totalWeight = Math.round(summary.totalWeight * 100) / 100
-  summary.totalIncome = Math.round(summary.totalIncome * 100) / 100
-  summary.avgOrderValue = orders.length ? Math.round((summary.totalIncome / orders.length) * 100) / 100 : 0
-  summary.daily = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date))
-  return summary
-}
+const round2 = (n: number) => Math.round(n * 100) / 100
 
 /** Orders per weekday (Monday first) and hour of day, in local time. */
 export interface Heatmap {
@@ -98,22 +52,80 @@ export interface Heatmap {
 
 export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
-export function buildHeatmap(orders: OrderDetail[]): Heatmap {
+/** What the report_summary database function returns. The database adds everything up; the browser only draws it. */
+export interface RawReport {
+  total_orders: number
+  total_weight: number
+  total_income: number
+  daily: { date: string; income: number; orders: number }[]
+  /** Number of payments per method. */
+  payment_counts: Record<PaymentMethod, number>
+  /** Money received per method. */
+  collected: Record<PaymentMethod, number>
+  mix: { walk_in: number; returning: number; self_service: number; full_service: number }
+  /** day 0 = Monday, hour 0 to 23, in the time zone that was asked for. */
+  heatmap: { day: number; hour: number; count: number }[]
+  outstanding: { orders: number; credit: number; total: number }
+}
+
+export interface Report {
+  summary: ReportSummary
+  heatmap: Heatmap
+  collected: Record<PaymentMethod, number>
+  /** What customers owe right now: unpaid order balances and credit ledger balances, each counted once. */
+  outstanding: { orders: number; credit: number; total: number }
+}
+
+/** "2026-12-04" to a local Date at midnight. */
+function parseDateKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+export function buildHeatmap(rows: RawReport['heatmap']): Heatmap {
   const cells = Array.from({ length: 7 }, () => Array<number>(24).fill(0))
   let peak: Heatmap['peak'] = null
-  for (const o of orders) {
-    const d = new Date(o.createdAt)
-    const day = (d.getDay() + 6) % 7
-    const hour = d.getHours()
-    cells[day][hour] += 1
-    if (!peak || cells[day][hour] > peak.count) peak = { day, hour, count: cells[day][hour] }
+  for (const r of rows) {
+    if (r.day < 0 || r.day > 6 || r.hour < 0 || r.hour > 23) continue
+    cells[r.day][r.hour] += Number(r.count)
+    if (!peak || cells[r.day][r.hour] > peak.count) peak = { day: r.day, hour: r.hour, count: cells[r.day][r.hour] }
   }
   return { cells, max: peak?.count ?? 0, peak }
 }
 
-/** Money collected per payment method. "qr" is the GCash / QR code option at the till. */
-export function paymentTotals(orders: OrderDetail[]): Record<PaymentMethod, number> {
-  const totals: Record<PaymentMethod, number> = { cash: 0, qr: 0 }
-  for (const o of orders) totals[o.paymentMethod] += o.total
-  return { cash: Math.round(totals.cash * 100) / 100, qr: Math.round(totals.qr * 100) / 100 }
+/** Turns the database's totals into what the page draws. With a fixed range, empty days are included so gaps show. */
+export function buildReport(raw: RawReport, start: Date | null, now = new Date()): Report {
+  const byDay = new Map<string, DailyPoint>()
+  if (start) {
+    for (const d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) {
+      byDay.set(localDateKey(d), { date: localDateKey(d), label: dayLabel(d), income: 0, orders: 0 })
+    }
+  }
+  for (const p of raw.daily) {
+    byDay.set(p.date, { date: p.date, label: dayLabel(parseDateKey(p.date)), income: round2(Number(p.income)), orders: Number(p.orders) })
+  }
+
+  const totalOrders = Number(raw.total_orders)
+  const totalIncome = round2(Number(raw.total_income))
+  return {
+    summary: {
+      totalOrders,
+      totalWeight: round2(Number(raw.total_weight)),
+      totalIncome,
+      avgOrderValue: totalOrders ? round2(totalIncome / totalOrders) : 0,
+      daily: [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)),
+      payments: { cash: Number(raw.payment_counts.cash), qr: Number(raw.payment_counts.qr) },
+      walkIn: Number(raw.mix.walk_in),
+      returning: Number(raw.mix.returning),
+      selfService: Number(raw.mix.self_service),
+      fullService: Number(raw.mix.full_service),
+    },
+    heatmap: buildHeatmap(raw.heatmap),
+    collected: { cash: round2(Number(raw.collected.cash)), qr: round2(Number(raw.collected.qr)) },
+    outstanding: {
+      orders: round2(Number(raw.outstanding.orders)),
+      credit: round2(Number(raw.outstanding.credit)),
+      total: round2(Number(raw.outstanding.total)),
+    },
+  }
 }

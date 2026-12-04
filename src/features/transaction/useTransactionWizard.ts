@@ -17,8 +17,16 @@ export interface WizardState {
   weightInput: string
   addonIds: string[]
   paymentMethod: PaymentMethod
+  /** Pay in full now, pay part now, or pay later (BR18). Pay later and part are for returning customers only. */
+  payNow: PayNow
+  /** Amount paid now when payNow is 'part'. */
+  partInput: string
+  /** GCash reference number (BR19), optional. */
+  reference: string
   completed: OrderDetail | null
 }
+
+export type PayNow = 'full' | 'part' | 'none'
 
 type Action =
   | { type: 'next' }
@@ -30,6 +38,9 @@ type Action =
   | { type: 'setWeight'; value: string }
   | { type: 'toggleAddon'; id: string }
   | { type: 'setPayment'; value: PaymentMethod }
+  | { type: 'setPayNow'; value: PayNow }
+  | { type: 'setPartInput'; value: string }
+  | { type: 'setReference'; value: string }
   | { type: 'complete'; order: OrderDetail }
   | { type: 'reset' }
 
@@ -43,6 +54,9 @@ const initialState: WizardState = {
   weightInput: '',
   addonIds: [],
   paymentMethod: 'cash',
+  payNow: 'full',
+  partInput: '',
+  reference: '',
   completed: null,
 }
 
@@ -68,7 +82,13 @@ function reducer(state: WizardState, action: Action): WizardState {
     case 'back':
       return state.step === 0 ? state : { ...state, step: state.step - 1, direction: -1 }
     case 'setCustomerType':
-      return { ...state, customerType: action.value, customer: action.value === 'walk-in' ? null : state.customer }
+      return {
+        ...state,
+        customerType: action.value,
+        customer: action.value === 'walk-in' ? null : state.customer,
+        // A walk-in has no account to keep a balance on, so a walk-in always pays in full.
+        payNow: action.value === 'walk-in' ? 'full' : state.payNow,
+      }
     case 'setCustomer':
       return { ...state, customer: action.value }
     case 'setServiceType':
@@ -86,11 +106,25 @@ function reducer(state: WizardState, action: Action): WizardState {
       }
     case 'setPayment':
       return { ...state, paymentMethod: action.value }
+    case 'setPayNow':
+      return { ...state, payNow: state.customerType === 'walk-in' ? 'full' : action.value }
+    case 'setPartInput':
+      return { ...state, partInput: action.value }
+    case 'setReference':
+      return { ...state, reference: action.value }
     case 'complete':
       return { ...state, completed: action.order }
     case 'reset':
       return initialState
   }
+}
+
+/** What is paid now: undefined = in full, 0 = nothing, or the part amount. null when the part amount is not valid. */
+export function amountPaidNow(state: WizardState, total: number): number | undefined | null {
+  if (state.payNow === 'full') return undefined
+  if (state.payNow === 'none') return 0
+  const value = Math.round(Number(state.partInput) * 100) / 100
+  return Number.isFinite(value) && value > 0 && value < total ? value : null
 }
 
 export function useTransactionWizard() {

@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Filter, Search } from 'lucide-react'
 import { ORDER_STATUSES, type OrderDetail, type OrderStatus } from '@/lib/types'
 import { orderStatusLabel } from '@/lib/format'
-import { Card, ErrorNote, Input, PageHeader, PageLoader } from '@/shared/ui'
+import { Button, Card, ErrorNote, Input, PageHeader, PageLoader } from '@/shared/ui'
 import { ReceiptModal } from '@/features/receipt'
 import { OrdersTable } from './OrdersTable'
+import { RecordPaymentModal } from './RecordPaymentModal'
 import { useOrders } from './useOrders'
 
 type StatusFilter = OrderStatus | 'all' | 'active'
@@ -23,20 +24,20 @@ export function OngoingOrdersPage({
   backTo,
   emptyMessage = 'No orders yet.',
 }: OngoingOrdersPageProps) {
-  const { orders, error, setStatus } = useOrders()
   const [query, setQuery] = useState('')
+  const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<StatusFilter>('all')
   const [printing, setPrinting] = useState<OrderDetail | null>(null)
+  const [paying, setPaying] = useState<OrderDetail | null>(null)
+  const { orders, error, setStatus, loadMore, hasMore, refresh } = useOrders({ search, status: filter })
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return (orders ?? []).filter((o) => {
-      if (filter === 'active' && (o.status === 'done' || o.status === 'claimed')) return false
-      if (filter !== 'all' && filter !== 'active' && o.status !== filter) return false
-      if (!q) return true
-      return [o.code, o.cashierName, o.customerName ?? ''].some((v) => v.toLowerCase().includes(q))
-    })
-  }, [orders, query, filter])
+  // The database does the searching, so wait for a pause in typing before asking it.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(query), 300)
+    return () => window.clearTimeout(timer)
+  }, [query])
+
+  const visible = orders ?? []
 
   return (
     <div>
@@ -80,11 +81,29 @@ export function OngoingOrdersPage({
         <PageLoader />
       ) : visible.length === 0 ? (
         <Card className="py-12 text-center text-sm text-slate-500">
-          {orders.length === 0 ? emptyMessage : 'No orders match your search.'}
+          {search === '' && filter === 'all' ? emptyMessage : 'No orders match your search.'}
         </Card>
       ) : (
-        <OrdersTable orders={visible} onStatusChange={setStatus} onPrint={setPrinting} />
+        <>
+          <OrdersTable orders={visible} onStatusChange={setStatus} onPrint={setPrinting} onPay={setPaying} />
+          {hasMore && (
+            <div className="mt-4 text-center">
+              <Button variant="outline" onClick={loadMore}>
+                Load older orders
+              </Button>
+            </div>
+          )}
+        </>
       )}
+
+      <RecordPaymentModal
+        order={paying}
+        onClose={() => setPaying(null)}
+        onSaved={() => {
+          setPaying(null)
+          refresh()
+        }}
+      />
 
       <ReceiptModal order={printing} onClose={() => setPrinting(null)} />
     </div>

@@ -1,24 +1,48 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import { formatDateTime, peso } from '@/lib/format'
-import { Card, ErrorNote, Input, PageHeader, PageLoader } from '@/shared/ui'
-import { useLoad } from '@/shared/hooks/useLoad'
-import { fetchCustomerStats } from './api'
+import { Button, Card, ErrorNote, Input, PageHeader, PageLoader } from '@/shared/ui'
+import { CUSTOMERS_PAGE_SIZE, fetchCustomerStats, type CustomerPage } from './api'
 
 export function CustomersPage() {
-  const customers = useLoad(fetchCustomerStats)
   const [query, setQuery] = useState('')
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
+  const [data, setData] = useState<CustomerPage | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return (customers.data ?? []).filter((c) => !q || c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q))
-  }, [customers.data, query])
+  // Wait for a pause in typing, then ask the database for one page.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch(query)
+      setPage(0)
+    }, 300)
+    return () => window.clearTimeout(timer)
+  }, [query])
+
+  useEffect(() => {
+    let cancelled = false
+    setData(null)
+    fetchCustomerStats(search, page)
+      .then((result) => {
+        if (cancelled) return
+        setData(result)
+        setError(null)
+      })
+      .catch((e: Error) => !cancelled && setError(e.message))
+    return () => {
+      cancelled = true
+    }
+  }, [search, page])
+
+  const visible = data?.rows ?? []
+  const pages = data ? Math.max(1, Math.ceil(data.total / CUSTOMERS_PAGE_SIZE)) : 1
 
   return (
     <div>
       <PageHeader
         title="Customers"
-        subtitle={customers.data ? `${customers.data.length} returning customers, highest spenders first` : 'Returning customers'}
+        subtitle={data ? `${data.total} returning customers, highest spenders first` : 'Returning customers'}
       />
       <Card className="mb-4 p-4">
         <Input
@@ -30,14 +54,14 @@ export function CustomersPage() {
         />
       </Card>
       <div className="mb-4">
-        <ErrorNote message={customers.error} />
+        <ErrorNote message={error} />
       </div>
 
-      {!customers.data ? (
-        !customers.error && <PageLoader />
+      {!data ? (
+        !error && <PageLoader />
       ) : visible.length === 0 ? (
         <Card className="py-12 text-center text-sm text-slate-500">
-          {customers.data.length === 0 ? 'No returning customers yet. They are added from New Transaction.' : 'No customers match your search.'}
+          {search === '' ? 'No returning customers yet. They are added from New Transaction.' : 'No customers match your search.'}
         </Card>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -63,6 +87,22 @@ export function CustomersPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {data && data.total > CUSTOMERS_PAGE_SIZE && (
+        <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
+          <span>
+            Page {page + 1} of {pages}
+          </span>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+              Previous
+            </Button>
+            <Button variant="outline" size="sm" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
+              Next
+            </Button>
+          </div>
         </div>
       )}
     </div>

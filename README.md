@@ -1,9 +1,19 @@
-# Laundry Shop
+## Laundry Shop
 
 A point-of-sale and shop-management web app for a laundry shop. Cashiers take orders and run the washers from a
 live dashboard. Admins manage staff, prices, stock and reports from a separate admin panel.
 
 Built with React, TypeScript, Vite and Tailwind CSS. Supabase provides the database, sign-in and live updates.
+
+## Team
+
+| Member | GitHub |
+|---|---|
+| Brayl1 | [@Brayl1](https://github.com/Brayl1) |
+| KvassAndVodka | [@KvassAndVodka](https://github.com/KvassAndVodka) |
+| _Add each remaining member's name_ | _@their-username_ |
+
+Every change goes through an issue and a pull request. See `.github/pull_request_template.md`.
 
 ## Features
 
@@ -97,6 +107,9 @@ The schema lives in `supabase/migrations`, applied in filename order:
 | `20261030100100_assign_machines.sql` | Washer assignment and `start_order` |
 | `20261101000000_advanced_features.sql` | Ledger, inventory, audit log, SMS log, machine service, tracking |
 | `20261102000000_shelf_map.sql` | Shelves and bins |
+| `20261104000000_drying_status.sql` | The Drying order status |
+| `20261104100000_paper_alignment.sql` | Storage charge, order payments, machine uses (washer and dryer), stock movements |
+| `20261105000000_issue_fixes.sql` | Fixes for issues #3 to #16: unpaid and part-paid orders, customer balances, stock only through movements, sign-up and read-policy fixes, wider and append-only audit log, report function, soft deletes and ledger reversals |
 
 **Hosted project:** link it once, then push the migrations.
 
@@ -120,8 +133,35 @@ project or by creating a user and setting its role to `admin` in `public.profile
 `npm run db:reset`. This applies every migration and the seed.
 
 **Main tables:** `profiles`, `customers`, `settings`, `addons`, `machines`, `orders`, `order_addons`,
-`ledger_entries`, `supplies`, `audit_log`, `sms_log`, `shelves`, `shelf_bins`. Orders are read through the
-`order_details` view.
+`order_payments`, `order_machine_uses`, `ledger_entries`, `supplies`, `stock_movements`, `audit_log`, `sms_log`,
+`shelves`, `shelf_bins`. Orders are read through the `order_details` view; what an order still owes is in
+`order_balances`, and what a customer owes (unpaid orders plus credit ledger) is in `customer_balances`.
+
+### After upgrading an existing project to `20261105000000_issue_fixes.sql`
+
+1. Turn off **Allow new users to sign up** under Authentication in the Supabase dashboard (#10). The local
+   `config.toml` already has it off.
+2. Open **Admin > Staff** and deactivate any account nobody on the team created. The migration cannot tell a
+   self-signed-up account from real staff, so it leaves existing accounts alone.
+3. If you use SMS, redeploy the function (`npx supabase functions deploy send-sms`) and set the `APP_URL` secret
+   to the app's address so drop-off texts carry the right tracking link.
+
+### Business rules the database now enforces
+
+- **Payments (BR18 to BR20):** an order can be saved paid in full, part paid or unpaid (returning customers only).
+  The balance is the price plus any storage charge minus the payments. Later payments go through `record_payment`,
+  which refuses more than the balance. Payments are never edited or deleted.
+- **Balances (BR22, BR31):** an unpaid order stays an order with a balance; it is never copied into the credit
+  ledger. The ledger is only for old accounts and credit that is not an order. `customer_balances` adds the two up
+  once.
+- **Stock (BR25):** `supplies.stock` cannot be written by anyone; it changes only when a stock movement is saved, so
+  it always equals the sum of the movements. A wash that needs more than what is left records only what was left
+  (the shop ran out). A restock or adjustment that would make the stock negative is refused.
+- **Deleting (option a of #16):** machines, add-ons and supplies are deactivated (`deleted_at`) instead of deleted,
+  so old orders keep their machine and add-on. Customers and orders cannot be deleted. A wrong ledger entry is fixed
+  with a reversing entry, and both stay in the ledger.
+- **Audit log (BR30):** every table that holds business records has an audit trigger. The audit log, payments,
+  stock movements and ledger entries are append-only.
 
 ### SMS (optional)
 
@@ -153,6 +193,14 @@ The frontend is a static build hosted on Vercel. The database, sign-in and API r
 With the Git repository connected, every push to `main` redeploys to production, and other branches get preview
 links.
 
+## Branches
+
+- `main` is the system. It includes the `revision` branch (merged through a pull request, issue #2), and the
+  deployed app is built from it.
+- `revision` was the working branch for the paper's revised design. It is merged and can be deleted.
+- `master` and `liquid-glass` are old snapshots from before the current layout. Nothing uses them; they can be
+  deleted.
+
 ## Project structure
 
 ```
@@ -178,7 +226,9 @@ dashboard, which composes other features.
 - Every table has row-level security. Staff can read and take orders; only admins can change prices, machines,
   shelves and staff.
 - Staff accounts are managed through admin-only database functions. The browser never touches the `auth` schema.
-- Deactivated accounts are blocked at sign-in and for order writes.
+- Deactivated accounts are blocked at sign-in, for order writes and for every read policy.
+- Self-signup is off (`supabase/config.toml` locally; on the hosted project switch off **Allow new users to sign up** under Authentication). A sign-up never chooses its own role: only `admin_create_staff` and `seed.sql` create active staff.
+- SMS goes only through the `send-sms` function. It checks the caller is active staff, builds the text itself (drop-off or ready for an existing order, to that order's customer; or a balance reminder), and limits sends per account, per order, per customer and per day. Only the function writes `sms_log`.
 - The anon key is public by design. The `service_role` key must never be placed in the app or in Vercel's
   `VITE_` variables.
 - `.env.local` is ignored by git. Do not commit it.

@@ -48,12 +48,24 @@ export const paymentMethodLabel: Record<PaymentMethod, string> = {
   qr: 'QR Code',
 }
 
+/** Display names follow Table 3 (BR4): Received, Washing, Drying, Ready, Claimed. The stored values stay the same. */
 export const orderStatusLabel: Record<OrderStatus, string> = {
-  pending: 'Pending',
+  pending: 'Received',
   washing: 'Washing',
   drying: 'Drying',
-  done: 'Done',
+  done: 'Ready',
   claimed: 'Claimed',
+}
+
+/** "Cash", "QR Code", or "Unpaid" for an order saved with no payment at the counter. */
+export function paymentLabel(method: PaymentMethod | null): string {
+  return method ? paymentMethodLabel[method] : 'Unpaid'
+}
+
+/** Paid, Part paid or Unpaid, from what was paid against what is due. */
+export function paidStatusLabel(o: { amountPaid: number; balance: number }): string {
+  if (o.balance <= 0) return 'Paid'
+  return o.amountPaid > 0 ? 'Part paid' : 'Unpaid'
 }
 
 /** "Just now", "12 min ago", "3 h ago", "2 d ago". */

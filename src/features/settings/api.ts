@@ -20,7 +20,7 @@ export async function updateSettings(patch: SettingsPatch): Promise<void> {
 }
 
 export async function fetchAddons(): Promise<Addon[]> {
-  const rows = unwrap(await supabase.from('addons').select('*').order('sort').order('created_at'))
+  const rows = unwrap(await supabase.from('addons').select('*').is('deleted_at', null).order('sort').order('created_at'))
   return rows.map((a) => ({ ...a, price: Number(a.price) }))
 }
 
@@ -32,12 +32,13 @@ export async function updateAddon(id: string, patch: Partial<Pick<Addon, 'name' 
   unwrap(await supabase.from('addons').update(patch).eq('id', id).select('id').single())
 }
 
+/** Soft delete: old orders keep the add-on they were charged for (issue #16). */
 export async function deleteAddon(id: string): Promise<void> {
   unwrap(await supabase.from('addons').delete().eq('id', id))
 }
 
 export async function fetchMachines(): Promise<Machine[]> {
-  return unwrap(await supabase.from('machines').select('*').order('label'))
+  return unwrap(await supabase.from('machines').select('*').is('deleted_at', null).order('label'))
 }
 
 export async function createMachine(label: string, machineType: 'washer' | 'dryer' = 'washer'): Promise<void> {
@@ -50,6 +51,7 @@ export async function updateMachineStatus(id: string, status: MachineStatus): Pr
   unwrap(await supabase.from('machines').update({ status }).eq('id', id).select('id').single())
 }
 
+/** Soft delete: old orders keep the machine they used (issue #16). */
 export async function deleteMachine(id: string): Promise<void> {
   unwrap(await supabase.from('machines').delete().eq('id', id))
 }

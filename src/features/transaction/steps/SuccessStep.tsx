@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { Printer } from 'lucide-react'
 import type { OrderDetail } from '@/lib/types'
-import { customerTypeLabel, paymentMethodLabel, peso, serviceTypeLabel } from '@/lib/format'
+import { customerTypeLabel, paymentLabel, peso, serviceTypeLabel } from '@/lib/format'
 import { Button, Card } from '@/shared/ui'
 import { SuccessCheck } from '../components/SuccessCheck'
 
@@ -17,7 +17,7 @@ export function SuccessStep({ order, onPrint, onComplete }: SuccessStepProps) {
     ['Customer Type', order.customerName ?? customerTypeLabel[order.customerType]],
     ['Service Type', serviceTypeLabel[order.serviceType]],
     ['Weight', `${order.weightKg} kg`],
-    ['Payment Method', paymentMethodLabel[order.paymentMethod]],
+    ['Payment Method', paymentLabel(order.paymentMethod)],
     ['Total Paid', peso(order.total)],
     ...(order.machineLabel ? [['Machine', order.machineLabel]] : []),
   ]

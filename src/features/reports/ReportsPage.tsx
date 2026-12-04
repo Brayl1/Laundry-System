@@ -1,53 +1,56 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'motion/react'
 import { Banknote, DollarSign, Download, QrCode, ShoppingBag, TrendingUp, Users, Wallet } from 'lucide-react'
-import type { OrderDetail } from '@/lib/types'
 import { peso } from '@/lib/format'
 import { cn } from '@/shared/cn'
 import { Button, Card, ErrorNote, PageHeader, PageLoader } from '@/shared/ui'
-// Deep imports on purpose: the ledger page imports StatTile from here, so going through its index would be a cycle.
-import { fetchLedger } from '@/features/ledger/api'
-import { totalOutstanding } from '@/features/ledger/calc'
-import { fetchOrdersSince } from './api'
+import { fetchOrdersForExport, fetchReport } from './api'
 import { exportOrdersCsv } from './exportCsv'
 import { DailyChart } from './DailyChart'
 import { HeatmapCard } from './HeatmapCard'
 import { PaymentPie } from './PaymentPie'
 import { StatTile } from './StatTile'
-import { RANGES, buildHeatmap, paymentTotals, rangeStart, summarize, type RangeKey } from './stats'
+import { RANGES, rangeStart, type RangeKey, type Report } from './stats'
 
 const integer = (n: number) => Math.round(n).toString()
 const kilos = (n: number) => n.toFixed(1)
 
 export function ReportsPage() {
   const [range, setRange] = useState<RangeKey>('30d')
-  const [orders, setOrders] = useState<OrderDetail[] | null>(null)
+  const [report, setReport] = useState<Report | null>(null)
   const [error, setError] = useState<string | null>(null)
-  /** Everything customers owe right now, or null if the ledger could not be read. */
-  const [outstanding, setOutstanding] = useState<number | null>(null)
+  const [exporting, setExporting] = useState(false)
 
   const start = useMemo(() => rangeStart(range), [range])
 
+  // The database adds everything up; only the totals come to the browser.
   useEffect(() => {
     let cancelled = false
-    setOrders(null)
-    fetchOrdersSince(start)
-      .then((data) => !cancelled && setOrders(data))
+    setReport(null)
+    setError(null)
+    fetchReport(start)
+      .then((data) => !cancelled && setReport(data))
       .catch((e: Error) => !cancelled && setError(e.message))
     return () => {
       cancelled = true
     }
   }, [start])
 
-  useEffect(() => {
-    fetchLedger()
-      .then((l) => setOutstanding(totalOutstanding(l.ledgers)))
-      .catch(() => setOutstanding(null))
-  }, [])
+  async function handleExport() {
+    setExporting(true)
+    try {
+      exportOrdersCsv(await fetchOrdersForExport(start))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not export the orders')
+    } finally {
+      setExporting(false)
+    }
+  }
 
-  const heatmap = useMemo(() => (orders ? buildHeatmap(orders) : null), [orders])
-  const collected = useMemo(() => (orders ? paymentTotals(orders) : null), [orders])
-  const summary = useMemo(() => (orders ? summarize(orders, start) : null), [orders, start])
+  const summary = report?.summary ?? null
+  const heatmap = report?.heatmap ?? null
+  const collected = report?.collected ?? null
+  const outstanding = report?.outstanding.total ?? null
 
   return (
     <div>
@@ -57,8 +60,9 @@ export function ReportsPage() {
         actions={
           <Button
             icon={<Download className="size-4" />}
-            onClick={() => orders && exportOrdersCsv(orders)}
-            disabled={!orders?.length}
+            onClick={handleExport}
+            loading={exporting}
+            disabled={!summary?.totalOrders}
           >
             Export to CSV
           </Button>
@@ -103,7 +107,7 @@ export function ReportsPage() {
               <StatTile index={4} label="Cash collected" value={collected.cash} format={peso} icon={<Banknote />} tone="bg-green-100 text-green-700" />
               <StatTile index={5} label="GCash / QR collected" value={collected.qr} format={peso} icon={<QrCode />} tone="bg-blue-100 text-blue-700" />
               {outstanding !== null && (
-                <StatTile index={6} label="Outstanding unpaid" value={outstanding} format={peso} caption="owed by customers, all time" icon={<Wallet />} tone="bg-red-100 text-red-700" />
+                <StatTile index={6} label="Outstanding unpaid" value={outstanding} format={peso} caption="unpaid orders plus credit, all time" icon={<Wallet />} tone="bg-red-100 text-red-700" />
               )}
             </div>
           )}

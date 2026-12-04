@@ -1,4 +1,5 @@
 import { supabase, unwrap } from '@/lib/supabase'
+import { db } from '@/lib/untyped'
 import { mapOrderDetail } from '@/lib/orderDetail'
 import type { Addon, Customer, CustomerType, Machine, OrderDetail, PaymentMethod, ServiceType } from '@/lib/types'
 
@@ -11,8 +12,8 @@ export interface PricingData {
 export async function fetchPricing(): Promise<PricingData> {
   const [settings, addons, machines] = await Promise.all([
     supabase.from('settings').select('price_per_kg').eq('id', 1).single(),
-    supabase.from('addons').select('*').eq('active', true).order('sort'),
-    supabase.from('machines').select('*').order('label'),
+    supabase.from('addons').select('*').eq('active', true).is('deleted_at', null).order('sort'),
+    supabase.from('machines').select('*').is('deleted_at', null).order('label'),
   ])
   return {
     pricePerKg: Number(unwrap(settings).price_per_kg),
@@ -30,6 +31,24 @@ export async function searchCustomers(query: string): Promise<Customer[]> {
   )
 }
 
+export interface CustomerBalance {
+  orderBalance: number
+  creditBalance: number
+  /** Unpaid order balances plus credit ledger balance, each counted once (BR22). */
+  totalOwed: number
+}
+
+/** What a customer still owes: one query on the customer_balances view (BR22). */
+export async function fetchCustomerBalance(customerId: string): Promise<CustomerBalance> {
+  const { data, error } = await db.from('customer_balances').select('order_balance, credit_balance, total_owed').eq('customer_id', customerId).maybeSingle()
+  if (error) throw new Error(error.message)
+  return {
+    orderBalance: Number(data?.order_balance ?? 0),
+    creditBalance: Number(data?.credit_balance ?? 0),
+    totalOwed: Number(data?.total_owed ?? 0),
+  }
+}
+
 export async function createCustomer(name: string, phone: string): Promise<Customer> {
   const res = await supabase.from('customers').insert({ name: name.trim(), phone: phone.trim() }).select().single()
   if (res.error?.code === '23505') throw new Error('A customer with that phone number already exists')
@@ -41,7 +60,12 @@ export interface NewOrder {
   customerId: string | null
   serviceType: ServiceType
   weightKg: number
-  paymentMethod: PaymentMethod
+  /** Method of the payment made now. Ignored when nothing is paid now. */
+  paymentMethod: PaymentMethod | null
+  /** Paid now. Left out (undefined) means paid in full; 0 saves the order unpaid (BR18). */
+  amountPaid?: number
+  /** GCash reference number, if any (BR19). */
+  paymentReference?: string
   addonIds: string[]
   /** Washer to reserve. Required for self-service, optional for full-service. */
   machineId: string | null
@@ -57,6 +81,8 @@ export async function createOrder(order: NewOrder): Promise<OrderDetail> {
         service_type: order.serviceType,
         weight_kg: order.weightKg,
         payment_method: order.paymentMethod,
+        amount_paid: order.amountPaid,
+        payment_reference: order.paymentReference,
         addon_ids: order.addonIds,
         machine_id: order.machineId,
       },

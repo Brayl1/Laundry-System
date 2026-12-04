@@ -23,7 +23,7 @@ export async function fetchBoard(): Promise<Board> {
   const [active, today, machines, shelves] = await Promise.all([
     supabase.from('order_details').select('*').neq('status', 'claimed').order('created_at', { ascending: true }).limit(200),
     supabase.from('orders').select('id', { count: 'exact', head: true }).gte('created_at', midnight.toISOString()),
-    supabase.from('machines').select('*').order('label'),
+    supabase.from('machines').select('*').is('deleted_at', null).order('label'),
     fetchShelves(),
   ])
   if (today.error) throw new Error(today.error.message)

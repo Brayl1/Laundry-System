@@ -5,7 +5,7 @@ import { notifyDropoff } from '@/features/notifications'
 import { ReceiptModal } from '@/features/receipt'
 import { createOrder, fetchPricing, type PricingData } from './api'
 import { computeQuote, parseWeight } from './pricing'
-import { STEPS, useTransactionWizard } from './useTransactionWizard'
+import { STEPS, amountPaidNow, useTransactionWizard } from './useTransactionWizard'
 import { CustomerStep } from './steps/CustomerStep'
 import { ServiceStep } from './steps/ServiceStep'
 import { WeightStep } from './steps/WeightStep'
@@ -44,6 +44,11 @@ export function NewTransactionPage() {
   }, [pricing, state.addonIds, weightKg])
 
   async function handleConfirm() {
+    const amountPaid = amountPaidNow(state, quote.total)
+    if (amountPaid === null) {
+      setSubmitError('Enter an amount more than zero and less than the total')
+      return
+    }
     setSubmitting(true)
     setSubmitError(null)
     try {
@@ -52,7 +57,10 @@ export function NewTransactionPage() {
         customerId: state.customer?.id ?? null,
         serviceType: state.serviceType,
         weightKg,
-        paymentMethod: state.paymentMethod,
+        // Nothing paid now: no method yet. The balance stays on the order until it is paid (BR18).
+        paymentMethod: state.payNow === 'none' ? null : state.paymentMethod,
+        amountPaid,
+        paymentReference: state.paymentMethod === 'qr' ? state.reference : undefined,
         addonIds: state.addonIds,
         machineId: state.machineId,
       })

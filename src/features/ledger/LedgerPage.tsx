@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react'
-import { AlertTriangle, MessageSquare, Plus, Search, Trash2, Wallet } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, MessageSquare, Plus, Search, Undo2, Wallet } from 'lucide-react'
 import { formatDateTime, localDateKey, peso } from '@/lib/format'
 import { cn } from '@/shared/cn'
 import { useLoad } from '@/shared/hooks/useLoad'
 import { Badge, Button, Card, ErrorNote, Input, Modal, PageHeader, PageLoader } from '@/shared/ui'
 import { getShopName, reminderMessage, sendSms } from '@/features/notifications'
+import { searchCustomers } from '@/features/transaction/api'
 import { StatTile } from '@/features/reports/StatTile'
-import { addLedgerEntry, deleteLedgerEntry, fetchLedger } from './api'
-import { totalOutstanding, type CustomerLedger, type LedgerKind } from './calc'
+import { addLedgerEntry, fetchLedger, fetchLedgerEntries, reverseLedgerEntry, type LedgerEntryWithReversal } from './api'
+import { totalOutstanding, type CustomerLedger, type CustomerRef, type LedgerKind } from './calc'
 
 const integer = (n: number) => Math.round(n).toString()
 
@@ -72,7 +73,7 @@ export function LedgerPage() {
       ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            <StatTile index={0} label="Total outstanding" value={totalOutstanding(ledgers)} format={peso} icon={<Wallet />} tone="bg-red-100 text-red-700" />
+            <StatTile index={0} label="Credit outstanding" value={totalOutstanding(ledgers)} format={peso} caption="credit ledger only; unpaid orders are on Reports" icon={<Wallet />} tone="bg-red-100 text-red-700" />
             <StatTile index={1} label="Customers with a balance" value={owing.length} format={integer} icon={<Wallet />} tone="bg-amber-100 text-amber-700" />
             <StatTile index={2} label="Overdue" value={ledgers.filter((l) => l.overdue).length} format={integer} icon={<AlertTriangle />} tone="bg-red-100 text-red-700" />
           </div>
@@ -83,7 +84,7 @@ export function LedgerPage() {
 
           {visible.length === 0 ? (
             <Card className="py-12 text-center text-sm text-slate-500">
-              {ledgers.length === 0 ? 'No credit recorded yet. Use New entry when a customer takes laundry on credit.' : 'Nobody matches your search.'}
+              {ledgers.length === 0 ? 'No open credit accounts. Use New entry for an old account that is not part of an order. Unpaid orders are collected from the orders list.' : 'Nobody matches your search.'}
             </Card>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -179,7 +180,24 @@ function EntryModal({ target, customers, onClose, onSaved }: EntryModalProps) {
 
 function EntryForm({ target, customers, onClose, onSaved }: Omit<EntryModalProps, 'target'> & { target: EntryTarget }) {
   const [kind, setKind] = useState<LedgerKind>(target.kind)
-  const [customerId, setCustomerId] = useState(target.customerId ?? '')
+  const [picked, setPicked] = useState<CustomerRef | null>(customers.find((c) => c.id === target.customerId) ?? null)
+  const [search, setSearch] = useState('')
+  const [results, setResults] = useState<CustomerRef[]>([])
+  const customerId = picked?.id ?? ''
+
+  // Customers are searched in the database as you type; the whole customer list is never loaded.
+  useEffect(() => {
+    if (picked || !search.trim()) {
+      setResults([])
+      return
+    }
+    const timer = window.setTimeout(() => {
+      searchCustomers(search)
+        .then(setResults)
+        .catch(() => setResults([]))
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [search, picked])
   const [amount, setAmount] = useState('')
   const [dueDate, setDueDate] = useState(localDateKey(new Date(Date.now() + 7 * 86_400_000)))
   const [note, setNote] = useState('')
@@ -219,23 +237,35 @@ function EntryForm({ target, customers, onClose, onSaved }: Omit<EntryModalProps
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="ledger-customer" className="block text-sm font-medium text-slate-800">
-          Customer
-        </label>
-        <select
-          id="ledger-customer"
-          value={customerId}
-          onChange={(e) => setCustomerId(e.target.value)}
-          className="h-10 w-full rounded-lg bg-slate-100 px-3 text-sm focus:bg-white focus:ring-3 focus:ring-slate-200 focus:outline-none"
-        >
-          <option value="">Choose a customer…</option>
-          {customers.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name} ({c.phone})
-            </option>
-          ))}
-        </select>
-        {customers.length === 0 && <p className="text-xs text-slate-500">Add the customer from New Transaction first (returning customer).</p>}
+        <span className="block text-sm font-medium text-slate-800">Customer</span>
+        {picked ? (
+          <div className="flex items-center justify-between rounded-lg bg-slate-100 px-3 py-2 text-sm">
+            <span>
+              {picked.name} <span className="font-mono text-xs text-slate-500">({picked.phone})</span>
+            </span>
+            {target.customerId === null && (
+              <button type="button" onClick={() => setPicked(null)} className="text-xs font-medium text-blue-700 hover:underline">
+                Change
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <Input icon={<Search />} placeholder="Search by name or phone…" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Find customer" />
+            {results.length > 0 && (
+              <ul className="max-h-40 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+                {results.map((c) => (
+                  <li key={c.id}>
+                    <button type="button" onClick={() => setPicked(c)} className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50">
+                      {c.name} <span className="font-mono text-xs text-slate-500">({c.phone})</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {search.trim() !== '' && results.length === 0 && <p className="text-xs text-slate-500">No customer found. Add them from New Transaction first.</p>}
+          </>
+        )}
       </div>
 
       <Input label="Amount (PHP)" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
@@ -257,15 +287,37 @@ function EntryForm({ target, customers, onClose, onSaved }: Omit<EntryModalProps
 
 function HistoryModal({ ledger, onClose, onChanged }: { ledger: CustomerLedger | null; onClose: () => void; onChanged: () => void }) {
   const [error, setError] = useState<string | null>(null)
+  // Only this customer's entries are loaded, when the history opens (issue #13).
+  const [entries, setEntries] = useState<LedgerEntryWithReversal[] | null>(null)
+  const [version, setVersion] = useState(0)
+  const customerId = ledger?.id ?? null
 
-  async function remove(id: string) {
-    if (!window.confirm('Delete this entry? This is recorded in the audit log.')) return
+  useEffect(() => {
+    if (!customerId) return
+    let cancelled = false
+    setEntries(null)
+    fetchLedgerEntries(customerId)
+      .then((rows) => !cancelled && setEntries(rows))
+      .catch((e: Error) => !cancelled && setError(e.message))
+    return () => {
+      cancelled = true
+    }
+  }, [customerId, version])
+
+  const charged = (entries ?? []).filter((e) => e.kind === 'charge').reduce((s, e) => s + e.amount, 0)
+  const paid = (entries ?? []).filter((e) => e.kind === 'payment').reduce((s, e) => s + e.amount, 0)
+
+  // A wrong entry is cancelled by a reversing entry; both stay in the ledger (issue #16).
+  async function reverse(id: string) {
+    const note = window.prompt('Reverse this entry? A matching entry of the opposite kind is added, and both stay in the ledger and the audit log.\n\nReason (optional):')
+    if (note === null) return
     try {
-      await deleteLedgerEntry(id)
+      await reverseLedgerEntry(id, note)
       setError(null)
+      setVersion((v) => v + 1)
       onChanged()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not delete the entry')
+      setError(e instanceof Error ? e.message : 'Could not reverse the entry')
     }
   }
 
@@ -275,8 +327,8 @@ function HistoryModal({ ledger, onClose, onChanged }: { ledger: CustomerLedger |
         <div className="space-y-3">
           <dl className="grid grid-cols-3 gap-2 text-center text-sm">
             {[
-              ['Charged', peso(ledger.charged)],
-              ['Paid', peso(ledger.paid)],
+              ['Charged', peso(charged)],
+              ['Paid', peso(paid)],
               ['Balance', peso(ledger.balance)],
             ].map(([label, value]) => (
               <div key={label} className="rounded-lg bg-slate-50 p-2">
@@ -286,26 +338,34 @@ function HistoryModal({ ledger, onClose, onChanged }: { ledger: CustomerLedger |
             ))}
           </dl>
           <ErrorNote message={error} />
+          {!entries && !error && <PageLoader />}
           <ul className="max-h-72 space-y-1.5 overflow-y-auto">
-            {ledger.entries.map((e) => (
+            {(entries ?? []).map((e) => (
               <li key={e.id} className="flex items-center gap-3 rounded-lg border border-slate-100 px-3 py-2 text-sm">
                 <Badge tone={e.kind === 'payment' ? 'green' : 'yellow'}>{e.kind === 'payment' ? 'Payment' : 'Charge'}</Badge>
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium tabular-nums">{peso(e.amount)}</p>
+                  <p className={cn('font-medium tabular-nums', e.reversed && 'text-slate-400 line-through')}>
+                    {peso(e.amount)}
+                    {e.reversesId && <span className="ml-2 text-xs font-normal text-slate-500">reversal</span>}
+                    {e.reversed && <span className="ml-2 text-xs font-normal text-slate-500 no-underline">reversed</span>}
+                  </p>
                   <p className="truncate text-xs text-slate-500">
                     {formatDateTime(e.createdAt)}
                     {e.dueDate ? `, due ${e.dueDate}` : ''}
                     {e.note ? `, ${e.note}` : ''}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => remove(e.id)}
-                  className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                  aria-label="Delete entry"
-                >
-                  <Trash2 className="size-4" />
-                </button>
+                {!e.reversed && !e.reversesId && (
+                  <button
+                    type="button"
+                    onClick={() => reverse(e.id)}
+                    className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    aria-label="Reverse entry"
+                    title="Reverse this entry (admin)"
+                  >
+                    <Undo2 className="size-4" />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
