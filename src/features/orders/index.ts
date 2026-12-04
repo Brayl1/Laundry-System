@@ -1,2 +1,2 @@
 export { OngoingOrdersPage } from './OngoingOrdersPage'
-export { fetchOrders, subscribeToOrders } from './api'
+export { fetchActiveOrders, fetchOrders, fetchRecentOrders, subscribeToOrders } from './api'

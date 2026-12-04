@@ -1,38 +1,27 @@
 import { describe, expect, it } from 'vitest'
-import type { OrderDetail } from '@/lib/types'
-import { buildHeatmap, paymentTotals, rangeStart, summarize } from './stats'
+import { buildHeatmap, buildReport, rangeStart, type RawReport } from './stats'
 
-function order(overrides: Partial<OrderDetail>): OrderDetail {
+function raw(overrides: Partial<RawReport> = {}): RawReport {
   return {
-    id: crypto.randomUUID(),
-    code: 'ORD-1',
-    createdAt: new Date(2025, 9, 15, 20, 40).toISOString(),
-    customerType: 'walk-in',
-    customerName: null,
-    customerPhone: null,
-    serviceType: 'full-service',
-    weightKg: 6,
-    pricePerKg: 10,
-    subtotal: 60,
-    total: 160,
-    paymentMethod: 'qr',
-    status: 'pending',
-    machineLabel: null,
-    shelfLocation: null,
-    shelfBinId: null,
-    shelfNote: null,
-    cashierName: 'LenLen',
-    addons: [],
+    total_orders: 1,
+    total_weight: 6,
+    total_income: 160,
+    daily: [{ date: '2025-10-15', income: 160, orders: 1 }],
+    payment_counts: { cash: 0, qr: 1 },
+    collected: { cash: 0, qr: 160 },
+    mix: { walk_in: 1, returning: 0, self_service: 0, full_service: 1 },
+    heatmap: [{ day: 2, hour: 20, count: 1 }],
+    outstanding: { orders: 0, credit: 0, total: 0 },
     ...overrides,
   }
 }
 
-describe('summarize', () => {
+describe('buildReport', () => {
   const now = new Date(2025, 9, 15, 21, 0)
 
   it('reproduces the demo report for a single order', () => {
-    const s = summarize([order({})], null, now)
-    expect(s).toMatchObject({
+    const { summary, collected } = buildReport(raw(), null, now)
+    expect(summary).toMatchObject({
       totalOrders: 1,
       totalWeight: 6,
       totalIncome: 160,
@@ -41,27 +30,35 @@ describe('summarize', () => {
       walkIn: 1,
       fullService: 1,
     })
-    expect(s.daily).toEqual([{ date: '2025-10-15', label: 'Oct 15', income: 160, orders: 1 }])
+    expect(summary.daily).toEqual([{ date: '2025-10-15', label: 'Oct 15', income: 160, orders: 1 }])
+    expect(collected).toEqual({ cash: 0, qr: 160 })
   })
 
   it('fills empty days inside a fixed range', () => {
-    const s = summarize([order({})], rangeStart('7d', now), now)
-    expect(s.daily).toHaveLength(7)
-    expect(s.daily.filter((d) => d.orders > 0)).toHaveLength(1)
-    expect(s.daily.at(-1)?.date).toBe('2025-10-15')
+    const { summary } = buildReport(raw(), rangeStart('7d', now), now)
+    expect(summary.daily).toHaveLength(7)
+    expect(summary.daily.filter((d) => d.orders > 0)).toHaveLength(1)
+    expect(summary.daily.at(-1)?.date).toBe('2025-10-15')
   })
 
   it('returns zero average when there are no orders', () => {
-    expect(summarize([], null, now).avgOrderValue).toBe(0)
+    const empty = raw({ total_orders: 0, total_weight: 0, total_income: 0, daily: [], heatmap: [] })
+    expect(buildReport(empty, null, now).summary.avgOrderValue).toBe(0)
+  })
+
+  it('passes the outstanding balances through, order balances and credit counted separately', () => {
+    const { outstanding } = buildReport(raw({ outstanding: { orders: 390, credit: 1345, total: 1735 } }), null, now)
+    expect(outstanding).toEqual({ orders: 390, credit: 1345, total: 1735 })
   })
 })
 
 describe('buildHeatmap', () => {
-  it('buckets orders by weekday (Monday first) and hour, and finds the peak', () => {
-    // 2025-10-15 is a Wednesday; 2025-10-19 is a Sunday.
-    const wed = (h: number) => order({ createdAt: new Date(2025, 9, 15, h, 10).toISOString() })
-    const sun = order({ createdAt: new Date(2025, 9, 19, 7, 0).toISOString() })
-    const map = buildHeatmap([wed(9), wed(9), wed(14), sun])
+  it('places each weekday (Monday first) and hour, and finds the peak', () => {
+    const map = buildHeatmap([
+      { day: 2, hour: 9, count: 2 },
+      { day: 2, hour: 14, count: 1 },
+      { day: 6, hour: 7, count: 1 },
+    ])
     expect(map.cells[2][9]).toBe(2)
     expect(map.cells[2][14]).toBe(1)
     expect(map.cells[6][7]).toBe(1)
@@ -71,12 +68,5 @@ describe('buildHeatmap', () => {
 
   it('has no peak for no orders', () => {
     expect(buildHeatmap([]).peak).toBeNull()
-  })
-})
-
-describe('paymentTotals', () => {
-  it('sums money per payment method', () => {
-    const totals = paymentTotals([order({ paymentMethod: 'cash', total: 100.5 }), order({ paymentMethod: 'qr', total: 40 }), order({ paymentMethod: 'cash', total: 20 })])
-    expect(totals).toEqual({ cash: 120.5, qr: 40 })
   })
 })

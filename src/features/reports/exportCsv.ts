@@ -1,5 +1,5 @@
 import type { OrderDetail } from '@/lib/types'
-import { customerTypeLabel, localDateKey, orderStatusLabel, paymentMethodLabel, serviceTypeLabel } from '@/lib/format'
+import { customerTypeLabel, localDateKey, orderStatusLabel, paymentLabel, serviceTypeLabel } from '@/lib/format'
 import { downloadCsv, toCsv } from '@/lib/csv'
 
 const headers = [
@@ -13,6 +13,8 @@ const headers = [
   'Add-ons',
   'Payment Method',
   'Total',
+  'Paid',
+  'Balance',
   'Machine',
   'Cashier',
   'Status',
@@ -30,8 +32,10 @@ export function exportOrdersCsv(orders: OrderDetail[]): void {
       serviceTypeLabel[o.serviceType],
       o.weightKg,
       o.addons.map((a) => a.name).join('; '),
-      paymentMethodLabel[o.paymentMethod],
+      paymentLabel(o.paymentMethod),
       o.total.toFixed(2),
+      o.amountPaid.toFixed(2),
+      o.balance.toFixed(2),
       o.machineLabel ?? '',
       o.cashierName,
       orderStatusLabel[o.status],

@@ -33,7 +33,8 @@ export interface OrderDetail {
   pricePerKg: number
   subtotal: number
   total: number
-  paymentMethod: PaymentMethod
+  /** Method used at the counter; null when the order was saved unpaid (BR18). */
+  paymentMethod: PaymentMethod | null
   status: OrderStatus
   machineLabel: string | null
   /** Where the finished bag is stored as one readable line, e.g. "Shelf 2, Bin B · blue bag". Built by the database. */
@@ -42,8 +43,14 @@ export interface OrderDetail {
   shelfBinId: string | null
   /** The free-text note kept with the bag, e.g. "blue bag". */
   shelfNote: string | null
+  /** Storage charge so far: calculated while Ready, the saved final amount once Claimed. */
+  storageCharge: number
+  /** Everything paid so far on this order (the sum of its payments). */
+  amountPaid: number
+  /** Still owed: price + storage charge - payments, never below zero (BR20). */
+  balance: number
   cashierName: string
   addons: OrderLine[]
 }
 
-export const ORDER_STATUSES: OrderStatus[] = ['pending', 'washing', 'done', 'claimed']
+export const ORDER_STATUSES: OrderStatus[] = ['pending', 'washing', 'drying', 'done', 'claimed']

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Machine, OrderDetail } from '@/lib/types'
 import { fetchMachines } from '@/features/settings'
-import { fetchOrders, subscribeToOrders } from '@/features/orders'
-import { fetchOrdersSince, rangeStart, summarize, type ReportSummary } from '@/features/reports'
+import { fetchActiveOrders, fetchRecentOrders, subscribeToOrders } from '@/features/orders'
+import { fetchReport, rangeStart, type ReportSummary } from '@/features/reports'
 
 export interface Overview {
   /** Last 7 days, with empty days included, for the chart. */
@@ -20,15 +20,15 @@ export function useOverview() {
 
   const refresh = useCallback(() => {
     const start = rangeStart('7d')
-    Promise.all([fetchOrdersSince(start), fetchOrders(), fetchMachines()])
-      .then(([weekOrders, latest, machines]) => {
-        const week = summarize(weekOrders, start)
+    Promise.all([fetchReport(start), fetchActiveOrders(), fetchRecentOrders(6), fetchMachines()])
+      .then(([report, active, recent, machines]) => {
+        const week = report.summary
         const todayPoint = week.daily.at(-1)
         setOverview({
           week,
           today: { income: todayPoint?.income ?? 0, orders: todayPoint?.orders ?? 0 },
-          active: latest.filter((o) => o.status === 'pending' || o.status === 'washing'),
-          recent: latest.slice(0, 6),
+          active,
+          recent,
           machines,
         })
         setError(null)

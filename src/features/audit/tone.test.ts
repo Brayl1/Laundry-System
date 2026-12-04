@@ -22,7 +22,22 @@ describe('auditTone', () => {
     expect(auditTone({ ...base, details: { shelf_bin_id: { from: null, to: 'bin-1' }, shelf_note: { from: null, to: 'blue bag' } } })).toBe('blue')
   })
 
+  it('colours a recorded payment green', () => {
+    expect(auditTone({ ...base, action: 'create', entity: 'order_payments', summary: 'Recorded payment of PHP 90.00' })).toBe('green')
+  })
+
   it('colours settings and staff edits red', () => {
     expect(auditTone({ ...base, entity: 'settings' })).toBe('red')
+  })
+
+  it('reads the summary when details were not loaded (paged list, issue #12)', () => {
+    expect(auditTone({ ...base, summary: 'Order ORD-1: pending to washing' })).toBe('blue')
+    expect(auditTone({ ...base, summary: 'Order ORD-1 stored at Shelf 1, Bin A' })).toBe('blue')
+    expect(auditTone({ ...base, summary: 'Edited order ORD-1' })).toBe('red')
+  })
+
+  it('colours a ledger reversal red and a restock green', () => {
+    expect(auditTone({ ...base, action: 'create', entity: 'ledger_entries', summary: 'Reversed a ledger entry of PHP 100.00' })).toBe('red')
+    expect(auditTone({ ...base, action: 'create', entity: 'stock_movements', summary: 'Stock restock of Detergent: 500' })).toBe('green')
   })
 })

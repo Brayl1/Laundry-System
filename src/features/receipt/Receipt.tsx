@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { OrderDetail } from '@/lib/types'
-import { customerTypeLabel, formatReceiptDate, paymentMethodLabel, peso, serviceTypeLabel } from '@/lib/format'
+import { customerTypeLabel, formatReceiptDate, paidStatusLabel, paymentLabel, peso, serviceTypeLabel } from '@/lib/format'
 import type { ShopInfo } from './api'
 
 function Row({ label, value, strong }: { label: string; value: ReactNode; strong?: boolean }) {
@@ -44,7 +44,16 @@ export function Receipt({ order, shop }: { order: OrderDetail; shop: ShopInfo })
       ))}
       <Divider />
       <Row label="TOTAL:" value={peso(order.total)} strong />
-      <Row label="Payment:" value={paymentMethodLabel[order.paymentMethod]} />
+      {order.storageCharge > 0 && (
+        <>
+          <Row label="Storage charge:" value={peso(order.storageCharge)} />
+          <Row label="AMOUNT DUE:" value={peso(order.total + order.storageCharge)} strong />
+        </>
+      )}
+      <Row label="Payment:" value={paymentLabel(order.paymentMethod)} />
+      <Row label="Paid:" value={peso(order.amountPaid)} />
+      {order.balance > 0 && <Row label="BALANCE DUE:" value={peso(order.balance)} strong />}
+      <Row label="Status:" value={paidStatusLabel(order).toUpperCase()} />
       <Divider thick />
       <div className="text-center">
         <p>{shop.receipt_footer}</p>
