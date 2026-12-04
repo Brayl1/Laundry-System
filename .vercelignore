@@ -1,0 +1,6 @@
+Laundry-System-main/
+supabase/
+node_modules/
+dist/
+.env*
+*.tsbuildinfo
