@@ -1,9 +1,11 @@
+import { useCallback } from 'react'
 import { Banknote, QrCode } from 'lucide-react'
 import { peso } from '@/lib/format'
 import { cn } from '@/shared/cn'
 import { AnimatedNumber, Card, ErrorNote, Input, SelectCard } from '@/shared/ui'
 import { StepActions } from '../components/StepActions'
 import { amountPaidNow, type PayNow, type WizardDispatch, type WizardState } from '../useTransactionWizard'
+import { QrPicker } from '@/features/payments/QrPicker'
 
 interface PaymentStepProps {
   state: WizardState
@@ -26,6 +28,7 @@ export function PaymentStep({ state, dispatch, total, submitting, error, onConfi
   const paidNow = amountPaidNow(state, total)
   const balance = paidNow === undefined ? 0 : paidNow === null ? null : Math.round((total - paidNow) * 100) / 100
   const valid = paidNow !== null
+  const setQr = useCallback((value: string | null) => dispatch({ type: 'setQrAccount', value }), [dispatch])
 
   return (
     <Card title="Payment">
@@ -81,13 +84,14 @@ export function PaymentStep({ state, dispatch, total, submitting, error, onConfi
               group="payment"
               icon={<QrCode />}
               label="QR Code"
-              hint="GCash / PayMaya"
+              hint="Customer scans"
               selected={state.paymentMethod === 'qr'}
               onSelect={() => dispatch({ type: 'setPayment', value: 'qr' })}
             />
           </div>
           {state.paymentMethod === 'qr' && (
-            <div className="mt-3">
+            <div className="mt-3 space-y-3">
+              <QrPicker value={state.qrAccountId} onChange={setQr} />
               <Input
                 label="Reference no. (optional)"
                 maxLength={50}

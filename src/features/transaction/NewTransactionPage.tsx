@@ -61,6 +61,7 @@ export function NewTransactionPage() {
         paymentMethod: state.payNow === 'none' ? null : state.paymentMethod,
         amountPaid,
         paymentReference: state.paymentMethod === 'qr' ? state.reference : undefined,
+        qrAccountId: state.paymentMethod === 'qr' ? state.qrAccountId : null,
         addonIds: state.addonIds,
         machineId: state.machineId,
       })

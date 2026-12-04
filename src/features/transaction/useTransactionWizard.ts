@@ -21,8 +21,10 @@ export interface WizardState {
   payNow: PayNow
   /** Amount paid now when payNow is 'part'. */
   partInput: string
-  /** GCash reference number (BR19), optional. */
+  /** QR reference number (BR19), optional. */
   reference: string
+  /** The shop QR code the customer scans (admin > Payment QR). */
+  qrAccountId: string | null
   completed: OrderDetail | null
 }
 
@@ -41,6 +43,7 @@ type Action =
   | { type: 'setPayNow'; value: PayNow }
   | { type: 'setPartInput'; value: string }
   | { type: 'setReference'; value: string }
+  | { type: 'setQrAccount'; value: string | null }
   | { type: 'complete'; order: OrderDetail }
   | { type: 'reset' }
 
@@ -57,6 +60,7 @@ const initialState: WizardState = {
   payNow: 'full',
   partInput: '',
   reference: '',
+  qrAccountId: null,
   completed: null,
 }
 
@@ -112,6 +116,8 @@ function reducer(state: WizardState, action: Action): WizardState {
       return { ...state, partInput: action.value }
     case 'setReference':
       return { ...state, reference: action.value }
+    case 'setQrAccount':
+      return { ...state, qrAccountId: action.value }
     case 'complete':
       return { ...state, completed: action.order }
     case 'reset':

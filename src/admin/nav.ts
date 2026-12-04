@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { Archive, BarChart3, Boxes, ClipboardList, LayoutDashboard, ScrollText, Store, Tag, UserCog, Users, Wallet, WashingMachine } from 'lucide-react'
+import { Archive, BarChart3, Boxes, ClipboardList, LayoutDashboard, QrCode, ScrollText, Store, Tag, UserCog, Users, Wallet, WashingMachine } from 'lucide-react'
 
 export interface NavItem {
   to: string
@@ -30,6 +30,7 @@ export const navSections: NavSection[] = [
     items: [
       { to: '/admin/staff', label: 'Staff', icon: UserCog },
       { to: '/admin/pricing', label: 'Pricing & Add-ons', icon: Tag },
+      { to: '/admin/payment-qr', label: 'Payment QR', icon: QrCode },
       { to: '/admin/machines', label: 'Machines', icon: WashingMachine },
       { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
       { to: '/admin/shelves', label: 'Shelves', icon: Archive },

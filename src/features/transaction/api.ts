@@ -64,8 +64,10 @@ export interface NewOrder {
   paymentMethod: PaymentMethod | null
   /** Paid now. Left out (undefined) means paid in full; 0 saves the order unpaid (BR18). */
   amountPaid?: number
-  /** GCash reference number, if any (BR19). */
+  /** QR reference number, if any (BR19). */
   paymentReference?: string
+  /** The shop QR code the customer scanned (admin > Payment QR). */
+  qrAccountId?: string | null
   addonIds: string[]
   /** Washer to reserve. Required for self-service, optional for full-service. */
   machineId: string | null
@@ -83,6 +85,7 @@ export async function createOrder(order: NewOrder): Promise<OrderDetail> {
         payment_method: order.paymentMethod,
         amount_paid: order.amountPaid,
         payment_reference: order.paymentReference,
+        qr_account_id: order.paymentMethod === 'qr' ? (order.qrAccountId ?? null) : null,
         addon_ids: order.addonIds,
         machine_id: order.machineId,
       },

@@ -3,6 +3,7 @@ import { Banknote, QrCode } from 'lucide-react'
 import type { OrderDetail, PaymentMethod } from '@/lib/types'
 import { paidStatusLabel, peso } from '@/lib/format'
 import { Button, ErrorNote, Input, Modal, SelectCard } from '@/shared/ui'
+import { QrPicker } from '@/features/payments/QrPicker'
 import { recordPayment } from './api'
 
 interface RecordPaymentModalProps {
@@ -24,6 +25,7 @@ function PaymentForm({ order, onClose, onSaved }: { order: OrderDetail; onClose:
   const [amount, setAmount] = useState(order.balance.toFixed(2))
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [reference, setReference] = useState('')
+  const [qrId, setQrId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -34,7 +36,7 @@ function PaymentForm({ order, onClose, onSaved }: { order: OrderDetail; onClose:
     setSaving(true)
     setError(null)
     try {
-      await recordPayment(order.id, value, method, reference)
+      await recordPayment(order.id, value, method, reference, method === 'qr' ? qrId : null)
       onSaved()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save the payment')
@@ -61,9 +63,14 @@ function PaymentForm({ order, onClose, onSaved }: { order: OrderDetail; onClose:
       <Input label="Amount (PHP)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
       <div role="radiogroup" aria-label="Payment method" className="grid grid-cols-2 gap-3">
         <SelectCard group="pay-later" icon={<Banknote />} label="Cash" selected={method === 'cash'} onSelect={() => setMethod('cash')} />
-        <SelectCard group="pay-later" icon={<QrCode />} label="QR Code" hint="GCash / PayMaya" selected={method === 'qr'} onSelect={() => setMethod('qr')} />
+        <SelectCard group="pay-later" icon={<QrCode />} label="QR Code" hint="Customer scans" selected={method === 'qr'} onSelect={() => setMethod('qr')} />
       </div>
-      {method === 'qr' && <Input label="GCash reference no. (optional)" maxLength={50} value={reference} onChange={(e) => setReference(e.target.value)} />}
+      {method === 'qr' && (
+        <>
+          <QrPicker value={qrId} onChange={setQrId} />
+          <Input label="Reference no. (optional)" maxLength={50} value={reference} onChange={(e) => setReference(e.target.value)} />
+        </>
+      )}
       <ErrorNote message={error} />
 
       <div className="grid grid-cols-2 gap-3 pt-1">

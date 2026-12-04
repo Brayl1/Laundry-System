@@ -64,8 +64,8 @@ export function DashboardPage() {
   }
 
   /** Saves a payment; at pickup, the order is handed over once nothing is left to pay. */
-  async function savePayment(order: OrderDetail, amount: number, method: PaymentMethod, referenceNo: string) {
-    await recordPayment({ orderId: order.id, amount, method, referenceNo })
+  async function savePayment(order: OrderDetail, amount: number, method: PaymentMethod, referenceNo: string, qrAccountId: string | null) {
+    await recordPayment({ orderId: order.id, amount, method, referenceNo, qrAccountId })
     const atPickup = paying?.atPickup ?? false
     refresh()
     if (atPickup && orderBalance(order) - amount <= 0.004) await advance(order.id, 'claimed')

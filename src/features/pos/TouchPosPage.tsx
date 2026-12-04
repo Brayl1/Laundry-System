@@ -4,7 +4,8 @@ import { Banknote, Check, Delete, Package, Power, QrCode, Search, UserRound, X }
 import type { Customer, OrderDetail, PaymentMethod, ServiceType } from '@/lib/types'
 import { peso } from '@/lib/format'
 import { cn } from '@/shared/cn'
-import { Button, ErrorNote, PageLoader } from '@/shared/ui'
+import { Button, ErrorNote, Modal, PageLoader } from '@/shared/ui'
+import { QrPicker } from '@/features/payments/QrPicker'
 import { notifyDropoff } from '@/features/notifications'
 import { ReceiptModal } from '@/features/receipt'
 import { createOrder, fetchPricing, searchCustomers, type PricingData } from '@/features/transaction/api'
@@ -22,6 +23,9 @@ export function TouchPosPage() {
   const [weight, setWeight] = useState('')
   const [addonIds, setAddonIds] = useState<string[]>([])
   const [customer, setCustomer] = useState<Customer | null>(null)
+  // QR: show the code first, and charge only once the cashier confirms the customer has paid.
+  const [qrOpen, setQrOpen] = useState(false)
+  const [qrId, setQrId] = useState<string | null>(null)
   const [lookup, setLookup] = useState('')
   const [matches, setMatches] = useState<Customer[]>([])
   const [paying, setPaying] = useState<PaymentMethod | null>(null)
@@ -77,7 +81,7 @@ export function TouchPosPage() {
     load()
   }
 
-  async function pay(method: PaymentMethod) {
+  async function pay(method: PaymentMethod, qrAccountId: string | null = null) {
     setPaying(method)
     setError(null)
     try {
@@ -87,9 +91,11 @@ export function TouchPosPage() {
         serviceType: service,
         weightKg,
         paymentMethod: method,
+        qrAccountId,
         addonIds,
         machineId: needsWasher ? (freeWasher?.id ?? null) : null,
       })
+      setQrOpen(false)
       setDone(order)
       void notifyDropoff(order)
     } catch (e) {
@@ -278,10 +284,24 @@ export function TouchPosPage() {
           <Button size="lg" variant="success" className="h-20 flex-col text-base" icon={<Banknote className="size-6" />} disabled={!ready} loading={paying === 'cash'} onClick={() => pay('cash')}>
             Cash
           </Button>
-          <Button size="lg" variant="blue" className="h-20 flex-col text-base" icon={<QrCode className="size-6" />} disabled={!ready} loading={paying === 'qr'} onClick={() => pay('qr')}>
-            GCash / QR
+          <Button size="lg" variant="blue" className="h-20 flex-col text-base" icon={<QrCode className="size-6" />} disabled={!ready} loading={paying === 'qr'} onClick={() => setQrOpen(true)}>
+            QR
           </Button>
         </div>
+        <Modal open={qrOpen} onClose={() => setQrOpen(false)} title={`Scan to pay ${peso(quote.total)}`} className="max-w-sm">
+          <div className="space-y-4">
+            <QrPicker value={qrId} onChange={setQrId} />
+            <ErrorNote message={error} />
+            <div className="grid grid-cols-2 gap-3">
+              <Button size="lg" variant="outline" disabled={paying !== null} onClick={() => setQrOpen(false)}>
+                Back
+              </Button>
+              <Button size="lg" variant="success" icon={<Check className="size-5" />} loading={paying === 'qr'} disabled={!ready} onClick={() => pay('qr', qrId)}>
+                Customer paid
+              </Button>
+            </div>
+          </div>
+        </Modal>
       </aside>
     </div>
   )

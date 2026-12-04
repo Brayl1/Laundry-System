@@ -65,12 +65,13 @@ export function subscribeToOrders(onChange: () => void): () => void {
 }
 
 /** A later or part payment on an order that still has a balance (BR18, BR19). Checked against the balance in the database. */
-export async function recordPayment(orderId: string, amount: number, method: PaymentMethod, reference: string): Promise<void> {
+export async function recordPayment(orderId: string, amount: number, method: PaymentMethod, reference: string, qrAccountId: string | null = null): Promise<void> {
   const { error } = await db.rpc('record_payment', {
     p_order_id: orderId,
     p_amount: Math.round(amount * 100) / 100,
     p_method: method,
     p_reference: method === 'qr' ? reference.trim() || null : null,
+    p_qr_account_id: method === 'qr' ? qrAccountId : null,
   })
   if (error) throw new Error(error.message)
 }
@@ -108,6 +109,8 @@ export interface OrderPayment {
   amount: number
   method: PaymentMethod
   referenceNo: string | null
+  /** The shop QR code a QR payment went to, if one was chosen. */
+  qrName: string | null
   receivedBy: string | null
 }
 
@@ -133,7 +136,7 @@ export async function fetchOrderHistory(orderId: string): Promise<OrderHistory> 
     db.from('orders').select('ready_at, claimed_at, notes').eq('id', orderId).single(),
     db
       .from('order_payments')
-      .select('id, created_at, amount, method, reference_no, receiver:profiles(display_name)')
+      .select('id, created_at, amount, method, reference_no, qr:qr_accounts(name), receiver:profiles(display_name)')
       .eq('order_id', orderId)
       .order('created_at'),
     db
@@ -144,7 +147,7 @@ export async function fetchOrderHistory(orderId: string): Promise<OrderHistory> 
   ])
   for (const r of [order, payments, uses]) if (r.error) throw new Error(r.error.message)
   const o = order.data as { ready_at: string | null; claimed_at: string | null; notes: string | null }
-  type PaymentRow = { id: string; created_at: string; amount: number | string; method: PaymentMethod; reference_no: string | null; receiver: { display_name: string } | null }
+  type PaymentRow = { id: string; created_at: string; amount: number | string; method: PaymentMethod; reference_no: string | null; qr: { name: string } | null; receiver: { display_name: string } | null }
   type UseRow = { id: string; cycle_type: 'wash' | 'dry'; started_at: string; ended_at: string | null; machine: { label: string } | null }
   return {
     readyAt: o.ready_at,
@@ -156,6 +159,7 @@ export async function fetchOrderHistory(orderId: string): Promise<OrderHistory> 
       amount: Number(p.amount),
       method: p.method,
       referenceNo: p.reference_no,
+      qrName: p.qr?.name ?? null,
       receivedBy: p.receiver?.display_name ?? null,
     })),
     machineUses: ((uses.data ?? []) as unknown as UseRow[]).map((u) => ({

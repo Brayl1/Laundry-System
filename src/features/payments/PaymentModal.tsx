@@ -4,13 +4,14 @@ import { peso } from '@/lib/format'
 import { orderBalance } from '@/lib/orderDetail'
 import { Button, ErrorNote, Input, Modal } from '@/shared/ui'
 import { cn } from '@/shared/cn'
+import { QrPicker } from './QrPicker'
 
 interface PaymentModalProps {
   order: OrderDetail | null
   /** True when the dialog opened because the customer is collecting the laundry. */
   atPickup: boolean
   onClose: () => void
-  onPay: (order: OrderDetail, amount: number, method: PaymentMethod, referenceNo: string) => Promise<void>
+  onPay: (order: OrderDetail, amount: number, method: PaymentMethod, referenceNo: string, qrAccountId: string | null) => Promise<void>
   /** Hand the laundry over without paying. The balance stays on the order (BR21). */
   onReleaseUnpaid: (order: OrderDetail) => void
 }
@@ -30,6 +31,7 @@ function PaymentForm({ order, atPickup, onClose, onPay, onReleaseUnpaid }: Omit<
   const [amount, setAmount] = useState(atPickup ? '' : balance.toFixed(2))
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [reference, setReference] = useState('')
+  const [qrId, setQrId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // At pickup the cashier chooses on purpose: the customer pays now, or the balance goes on their credit.
@@ -45,7 +47,7 @@ function PaymentForm({ order, atPickup, onClose, onPay, onReleaseUnpaid }: Omit<
     setSaving(true)
     setError(null)
     try {
-      await onPay(order, value, method, reference)
+      await onPay(order, value, method, reference, method === 'qr' ? qrId : null)
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save the payment')
@@ -137,11 +139,16 @@ function PaymentForm({ order, atPickup, onClose, onPay, onReleaseUnpaid }: Omit<
               method === m ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700 hover:border-slate-300',
             )}
           >
-            {m === 'cash' ? 'Cash' : 'GCash / QR'}
+            {m === 'cash' ? 'Cash' : 'QR'}
           </button>
         ))}
       </div>
-      {method === 'qr' && <Input label="GCash reference no. (optional)" maxLength={50} value={reference} onChange={(e) => setReference(e.target.value)} />}
+      {method === 'qr' && (
+        <>
+          <QrPicker value={qrId} onChange={setQrId} />
+          <Input label="Reference no. (optional)" maxLength={50} value={reference} onChange={(e) => setReference(e.target.value)} />
+        </>
+      )}
 
       {value > balance && <p className="text-xs text-red-700">The amount is more than the balance due.</p>}
       {atPickup && canOwe && valid && value < balance && (

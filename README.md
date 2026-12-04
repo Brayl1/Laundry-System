@@ -110,6 +110,8 @@ The schema lives in `supabase/migrations`, applied in filename order:
 | `20261104000000_drying_status.sql` | The Drying order status |
 | `20261104100000_paper_alignment.sql` | Storage charge, order payments, machine uses (washer and dryer), stock movements |
 | `20261105000000_issue_fixes.sql` | Fixes for issues #3 to #16: unpaid and part-paid orders, customer balances, stock only through movements, sign-up and read-policy fixes, wider and append-only audit log, report function, soft deletes and ledger reversals |
+| `20261106000000_ledger_shows_orders.sql` | One payment in the Credit Ledger settles a customer's unpaid orders (oldest first), then their credit |
+| `20261107000000_payment_qr.sql` | Payment QR codes set up by the admin (name, picture, on or off); each QR payment records which code it went to |
 
 **Hosted project:** link it once, then push the migrations.
 

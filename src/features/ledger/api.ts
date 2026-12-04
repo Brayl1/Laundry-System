@@ -149,6 +149,7 @@ export async function payCustomerBalance(p: {
   method: PaymentMethod
   referenceNo: string
   note: string
+  qrAccountId?: string | null
 }): Promise<CustomerPaymentResult> {
   const { data, error } = await db.rpc('pay_customer_balance', {
     p_customer_id: p.customerId,
@@ -156,6 +157,7 @@ export async function payCustomerBalance(p: {
     p_method: p.method,
     p_reference: p.method === 'qr' ? p.referenceNo.trim() || null : null,
     p_note: p.note.trim() || null,
+    p_qr_account_id: p.method === 'qr' ? (p.qrAccountId ?? null) : null,
   })
   if (error) throw new Error(error.message)
   const r = data as { orders: { code: string; amount: number | string }[]; credit: number | string }

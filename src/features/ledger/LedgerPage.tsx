@@ -9,6 +9,7 @@ import { getShopName, reminderMessage, sendSms } from '@/features/notifications'
 import { fetchCustomerBalance, searchCustomers } from '@/features/transaction/api'
 import { StatTile } from '@/features/reports/StatTile'
 import { subscribeToOrders } from '@/features/orders'
+import { QrPicker } from '@/features/payments/QrPicker'
 import { addLedgerEntry, fetchLedger, fetchLedgerEntries, fetchUnpaidOrders, payCustomerBalance, reverseLedgerEntry, type LedgerEntryWithReversal } from './api'
 import { totalOutstanding, type CustomerLedger, type CustomerRef, type LedgerKind } from './calc'
 
@@ -222,6 +223,7 @@ function EntryForm({ target, customers, onClose, onSaved }: Omit<EntryModalProps
   const [note, setNote] = useState('')
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [reference, setReference] = useState('')
+  const [qrId, setQrId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // What the picked customer owes in all (unpaid orders + credit), so a payment can be checked before saving.
@@ -250,7 +252,7 @@ function EntryForm({ target, customers, onClose, onSaved }: Omit<EntryModalProps
       const rounded = Math.round(value * 100) / 100
       if (kind === 'payment') {
         // One payment for everything they owe: oldest unpaid orders first, then the credit.
-        const result = await payCustomerBalance({ customerId, amount: rounded, method, referenceNo: reference, note })
+        const result = await payCustomerBalance({ customerId, amount: rounded, method, referenceNo: reference, note, qrAccountId: qrId })
         const parts = [
           ...result.orders.map((o) => `${peso(o.amount)} to ${o.code}`),
           ...(result.credit > 0 ? [`${peso(result.credit)} to credit`] : []),
@@ -340,7 +342,7 @@ function EntryForm({ target, customers, onClose, onSaved }: Omit<EntryModalProps
             {(
               [
                 ['cash', 'Cash'],
-                ['qr', 'GCash / QR'],
+                ['qr', 'QR'],
               ] as const
             ).map(([m, label]) => (
               <button
@@ -358,7 +360,12 @@ function EntryForm({ target, customers, onClose, onSaved }: Omit<EntryModalProps
               </button>
             ))}
           </div>
-          {method === 'qr' && <Input label="GCash reference no. (optional)" maxLength={50} value={reference} onChange={(e) => setReference(e.target.value)} />}
+          {method === 'qr' && (
+            <>
+              <QrPicker value={qrId} onChange={setQrId} />
+              <Input label="Reference no. (optional)" maxLength={50} value={reference} onChange={(e) => setReference(e.target.value)} />
+            </>
+          )}
           <p className="text-xs text-slate-500">The payment goes to their oldest unpaid order first, then to their credit.</p>
         </>
       )}

@@ -105,7 +105,7 @@ export function ReportsPage() {
           {collected && (
             <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
               <StatTile index={4} label="Cash collected" value={collected.cash} format={peso} icon={<Banknote />} tone="bg-green-100 text-green-700" />
-              <StatTile index={5} label="GCash / QR collected" value={collected.qr} format={peso} icon={<QrCode />} tone="bg-blue-100 text-blue-700" />
+              <StatTile index={5} label="QR collected" value={collected.qr} format={peso} icon={<QrCode />} tone="bg-blue-100 text-blue-700" />
               {outstanding !== null && (
                 <StatTile index={6} label="Outstanding unpaid" value={outstanding} format={peso} caption="unpaid orders plus credit, all time" icon={<Wallet />} tone="bg-red-100 text-red-700" />
               )}

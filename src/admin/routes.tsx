@@ -6,7 +6,7 @@ import { LedgerPage } from '@/features/ledger'
 import { OngoingOrdersPage } from '@/features/orders'
 import { ReportsPage } from '@/features/reports'
 import { ShelvesPage } from '@/features/shelf'
-import { MachinesPage, PricingPage, ShopInfoPage } from '@/features/settings'
+import { MachinesPage, PaymentQrPage, PricingPage, ShopInfoPage } from '@/features/settings'
 import { StaffPage } from '@/features/staff'
 import { OverviewPage } from './OverviewPage'
 
@@ -19,6 +19,7 @@ export const adminRoutes: RouteObject[] = [
   { path: 'reports', element: <ReportsPage /> },
   { path: 'staff', element: <StaffPage /> },
   { path: 'pricing', element: <PricingPage /> },
+  { path: 'payment-qr', element: <PaymentQrPage /> },
   { path: 'machines', element: <MachinesPage /> },
   { path: 'inventory', element: <InventoryPage /> },
   { path: 'shelves', element: <ShelvesPage /> },
