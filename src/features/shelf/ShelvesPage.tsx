@@ -84,7 +84,7 @@ export function ShelvesPage() {
                       aria-label={`Delete Bin ${bin.name}`}
                       disabled={busy}
                       onClick={() => act(() => deleteBin(bin.id))}
-                      className="rounded-md p-1 text-slate-400 hover:bg-slate-200 hover:text-red-600 disabled:opacity-50"
+                      className="inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200 hover:text-red-600 disabled:opacity-50"
                     >
                       <X className="size-3.5" />
                     </button>
@@ -167,7 +167,7 @@ function EditableName({ value, label, className, onSave }: { value: string; labe
             setDraft(value)
             setEditing(true)
           }}
-          className="rounded-md p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+          className="inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200 hover:text-slate-700"
         >
           <Pencil className="size-3.5" />
         </button>
@@ -191,10 +191,10 @@ function EditableName({ value, label, className, onSave }: { value: string; labe
         }}
         className="h-7 w-32 rounded-md border border-slate-300 bg-white px-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
       />
-      <button type="button" aria-label="Save name" onClick={save} className="rounded-md p-1 text-green-600 hover:bg-green-50">
+      <button type="button" aria-label="Save name" onClick={save} className="inline-flex size-10 items-center justify-center rounded-md text-green-700 hover:bg-green-50">
         <Check className="size-3.5" />
       </button>
-      <button type="button" aria-label="Cancel" onClick={() => setEditing(false)} className="rounded-md p-1 text-slate-400 hover:bg-slate-200">
+      <button type="button" aria-label="Cancel" onClick={() => setEditing(false)} className="inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-slate-200">
         <X className="size-3.5" />
       </button>
     </span>

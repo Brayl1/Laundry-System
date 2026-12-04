@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { paidStatusLabel, paymentLabel, timeAgo } from './format'
+import { initials, paidStatusLabel, paymentLabel, timeAgo } from './format'
 
 describe('timeAgo', () => {
   const now = new Date('2026-10-30T12:00:00Z').getTime()
@@ -27,5 +27,13 @@ describe('payment labels (BR18)', () => {
     expect(paidStatusLabel({ amountPaid: 80, balance: 0 })).toBe('Paid')
     expect(paidStatusLabel({ amountPaid: 30, balance: 50 })).toBe('Part paid')
     expect(paidStatusLabel({ amountPaid: 0, balance: 80 })).toBe('Unpaid')
+  })
+})
+
+describe('initials', () => {
+  it('takes the first and last name', () => {
+    expect(initials('Maria dela Cruz')).toBe('MC')
+    expect(initials('  ana  ')).toBe('AN')
+    expect(initials('')).toBe('?')
   })
 })

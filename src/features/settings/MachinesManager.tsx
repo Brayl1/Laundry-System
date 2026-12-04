@@ -73,7 +73,7 @@ export function MachinesManager({ machines, editable, onChanged }: MachinesManag
                 <button
                   type="button"
                   onClick={() => act(() => deleteMachine(m.id))}
-                  className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  className="inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600"
                   aria-label={`Delete ${m.label}`}
                 >
                   <Trash2 className="size-4" />

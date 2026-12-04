@@ -74,3 +74,96 @@ export async function recordPayment(orderId: string, amount: number, method: Pay
   })
   if (error) throw new Error(error.message)
 }
+
+export type StatusCounts = Record<OrderStatus | 'all' | 'active', number>
+
+/**
+ * How many orders are in each status, for the tabs on the Orders page. Counted in the database (no rows come
+ * back), with the same search as the list so the numbers match what a tab shows.
+ */
+export async function fetchStatusCounts(search = ''): Promise<StatusCounts> {
+  const q = clean(search)
+  const count = async (status: OrderStatus | null) => {
+    let query = supabase.from('order_details').select('id', { count: 'exact', head: true })
+    if (status) query = query.eq('status', status)
+    if (q) query = query.or(`code.ilike.%${q}%,customer_name.ilike.%${q}%,cashier_name.ilike.%${q}%`)
+    const { count: n, error } = await query
+    if (error) throw new Error(error.message)
+    return n ?? 0
+  }
+  const [all, pending, washing, drying, done, claimed] = await Promise.all([
+    count(null),
+    count('pending'),
+    count('washing'),
+    count('drying'),
+    count('done'),
+    count('claimed'),
+  ])
+  return { all, active: pending + washing + drying, pending, washing, drying, done, claimed }
+}
+
+export interface OrderPayment {
+  id: string
+  createdAt: string
+  amount: number
+  method: PaymentMethod
+  referenceNo: string | null
+  receivedBy: string | null
+}
+
+export interface MachineUse {
+  id: string
+  machine: string
+  cycle: 'wash' | 'dry'
+  startedAt: string
+  endedAt: string | null
+}
+
+export interface OrderHistory {
+  readyAt: string | null
+  claimedAt: string | null
+  notes: string | null
+  payments: OrderPayment[]
+  machineUses: MachineUse[]
+}
+
+/** What the detail panel shows beyond the list row: when it became ready and was claimed, its payments and cycles. */
+export async function fetchOrderHistory(orderId: string): Promise<OrderHistory> {
+  const [order, payments, uses] = await Promise.all([
+    db.from('orders').select('ready_at, claimed_at, notes').eq('id', orderId).single(),
+    db
+      .from('order_payments')
+      .select('id, created_at, amount, method, reference_no, receiver:profiles(display_name)')
+      .eq('order_id', orderId)
+      .order('created_at'),
+    db
+      .from('order_machine_uses')
+      .select('id, cycle_type, started_at, ended_at, machine:machines(label)')
+      .eq('order_id', orderId)
+      .order('started_at'),
+  ])
+  for (const r of [order, payments, uses]) if (r.error) throw new Error(r.error.message)
+  const o = order.data as { ready_at: string | null; claimed_at: string | null; notes: string | null }
+  type PaymentRow = { id: string; created_at: string; amount: number | string; method: PaymentMethod; reference_no: string | null; receiver: { display_name: string } | null }
+  type UseRow = { id: string; cycle_type: 'wash' | 'dry'; started_at: string; ended_at: string | null; machine: { label: string } | null }
+  return {
+    readyAt: o.ready_at,
+    claimedAt: o.claimed_at,
+    notes: o.notes,
+    payments: ((payments.data ?? []) as unknown as PaymentRow[]).map((p) => ({
+      id: p.id,
+      createdAt: p.created_at,
+      amount: Number(p.amount),
+      method: p.method,
+      referenceNo: p.reference_no,
+      receivedBy: p.receiver?.display_name ?? null,
+    })),
+    machineUses: ((uses.data ?? []) as unknown as UseRow[]).map((u) => ({
+      id: u.id,
+      machine: u.machine?.label ?? 'A machine',
+      cycle: u.cycle_type,
+      startedAt: u.started_at,
+      endedAt: u.ended_at,
+    })),
+  }
+}

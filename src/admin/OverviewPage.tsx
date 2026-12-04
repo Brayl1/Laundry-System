@@ -1,20 +1,11 @@
 import { Link } from 'react-router-dom'
 import { ClipboardList, DollarSign, ShoppingBag, WashingMachine } from 'lucide-react'
-import type { OrderStatus } from '@/lib/types'
-import { customerTypeLabel, formatDateTime, orderStatusLabel, peso, serviceTypeLabel } from '@/lib/format'
-import { Badge, Card, ErrorNote, PageHeader, PageLoader, type BadgeTone } from '@/shared/ui'
+import { customerTypeLabel, formatDateTime, peso, serviceTypeLabel } from '@/lib/format'
+import { Badge, Card, ErrorNote, PageHeader, PageLoader, StatusBadge } from '@/shared/ui'
 import { InventoryAlerts } from '@/features/inventory'
 import { DailyChart, StatTile } from '@/features/reports'
 import { machineStatusMeta } from '@/features/settings'
 import { useOverview } from './useOverview'
-
-const statusTone: Record<OrderStatus, BadgeTone> = {
-  pending: 'yellow',
-  washing: 'blue',
-  drying: 'blue',
-  done: 'green',
-  claimed: 'slate',
-}
 
 const integer = (n: number) => Math.round(n).toString()
 
@@ -97,7 +88,7 @@ export function OverviewPage() {
                         <td className="px-4 py-2.5 whitespace-nowrap">{serviceTypeLabel[o.serviceType]}</td>
                         <td className="px-4 py-2.5 whitespace-nowrap tabular-nums">{peso(o.total)}</td>
                         <td className="px-4 py-2.5">
-                          <Badge tone={statusTone[o.status]}>{orderStatusLabel[o.status]}</Badge>
+                          <StatusBadge status={o.status} />
                         </td>
                       </tr>
                     ))}

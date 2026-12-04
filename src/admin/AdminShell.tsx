@@ -53,7 +53,7 @@ export function AdminShell() {
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          className="rounded-md p-1.5 text-slate-700 hover:bg-slate-100"
+          className="inline-flex size-10 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100"
           aria-label="Open menu"
         >
           <Menu className="size-5" />

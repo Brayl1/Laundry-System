@@ -22,7 +22,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       )}
       <div className="relative">
         {icon && (
-          <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400 [&_svg]:size-4">
+          <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-500 [&_svg]:size-4">
             {icon}
           </span>
         )}
@@ -31,7 +31,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           id={inputId}
           aria-invalid={error ? true : undefined}
           className={cn(
-            'h-10 w-full rounded-lg border border-transparent bg-slate-100 px-3 text-sm text-slate-900 placeholder:text-slate-400',
+            'h-10 w-full rounded-lg border border-transparent bg-slate-100 px-3 text-sm text-slate-900 placeholder:text-slate-500',
             'transition-colors focus:border-slate-300 focus:bg-white focus:outline-none focus:ring-3 focus:ring-slate-200',
             icon ? 'pl-9' : null,
             error && 'border-red-400',

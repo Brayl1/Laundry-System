@@ -74,13 +74,13 @@ function ShelfForm({ order, shelves, orders, onClose, onSave }: Omit<ShelfModalP
                       className={cn(
                         'flex h-12 flex-col items-center justify-center rounded-lg border px-1 text-[11px] font-medium transition-colors',
                         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500',
-                        holder && 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400',
+                        holder && 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500',
                         !holder && !selected && 'border-slate-200 bg-white text-slate-500 hover:border-blue-300 hover:bg-blue-50',
                         selected && 'border-blue-600 bg-blue-600 text-white',
                       )}
                     >
                       <span className="max-w-full truncate">Bin {bin.name}</span>
-                      <span className={cn('text-[10px] font-normal', selected ? 'text-blue-100' : 'text-slate-400')}>
+                      <span className={cn('text-[10px] font-normal', selected ? 'text-blue-100' : 'text-slate-500')}>
                         {holder ? `#${holder.code.slice(-4)}` : selected ? 'Here' : 'Free'}
                       </span>
                     </button>

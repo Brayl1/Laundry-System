@@ -117,7 +117,7 @@ export function LedgerPage() {
                             {l.overdue && <Badge tone="red">Overdue</Badge>}
                           </span>
                         ) : (
-                          <span className="text-slate-400">None</span>
+                          <span className="text-slate-500">None</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -344,7 +344,7 @@ function HistoryModal({ ledger, onClose, onChanged }: { ledger: CustomerLedger |
               <li key={e.id} className="flex items-center gap-3 rounded-lg border border-slate-100 px-3 py-2 text-sm">
                 <Badge tone={e.kind === 'payment' ? 'green' : 'yellow'}>{e.kind === 'payment' ? 'Payment' : 'Charge'}</Badge>
                 <div className="min-w-0 flex-1">
-                  <p className={cn('font-medium tabular-nums', e.reversed && 'text-slate-400 line-through')}>
+                  <p className={cn('font-medium tabular-nums', e.reversed && 'text-slate-500 line-through')}>
                     {peso(e.amount)}
                     {e.reversesId && <span className="ml-2 text-xs font-normal text-slate-500">reversal</span>}
                     {e.reversed && <span className="ml-2 text-xs font-normal text-slate-500 no-underline">reversed</span>}
@@ -359,7 +359,7 @@ function HistoryModal({ ledger, onClose, onChanged }: { ledger: CustomerLedger |
                   <button
                     type="button"
                     onClick={() => reverse(e.id)}
-                    className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                    className="inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600"
                     aria-label="Reverse entry"
                     title="Reverse this entry (admin)"
                   >

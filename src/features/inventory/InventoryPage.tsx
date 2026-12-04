@@ -104,7 +104,7 @@ function SupplyRow({ supply: s, busy, onRestock, onDelete }: { supply: Supply; b
         >
           Restock
         </Button>
-        <button type="button" onClick={onDelete} disabled={busy} className="ml-auto rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-600" aria-label={`Delete ${s.name}`}>
+        <button type="button" onClick={onDelete} disabled={busy} className="ml-auto inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600" aria-label={`Delete ${s.name}`}>
           <Trash2 className="size-4" />
         </button>
       </div>

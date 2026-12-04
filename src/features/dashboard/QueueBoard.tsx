@@ -1,6 +1,7 @@
 import { useState, type DragEvent } from 'react'
 import { AnimatePresence, LayoutGroup } from 'motion/react'
 import type { OrderDetail, OrderStatus } from '@/lib/types'
+import { statusStyle } from '@/lib/statusStyle'
 import { cn } from '@/shared/cn'
 import { resolveMove } from './kanban'
 import { DRAG_MIME, OrderTicket } from './OrderTicket'
@@ -15,11 +16,11 @@ interface Column {
 }
 
 const columns: Column[] = [
-  { stage: 'pending', title: 'Pending', empty: 'No orders waiting to start', dot: 'bg-amber-400' },
-  { stage: 'washing', title: 'Washing', empty: 'Nothing in the wash', dot: 'bg-blue-500' },
-  { stage: 'drying', title: 'Drying', empty: 'Nothing in the dryers', dot: 'bg-violet-500' },
-  { stage: 'done', title: 'Ready for pickup', empty: 'No orders waiting for pickup', dot: 'bg-green-500' },
-  { stage: 'claimed', title: 'Claimed', empty: 'Drop an order here when it is handed over', dot: 'bg-slate-400' },
+  { stage: 'pending', title: 'Received', empty: 'No orders waiting to start', dot: statusStyle.pending.dot },
+  { stage: 'washing', title: 'Washing', empty: 'Nothing in the wash', dot: statusStyle.washing.dot },
+  { stage: 'drying', title: 'Drying', empty: 'Nothing in the dryers', dot: statusStyle.drying.dot },
+  { stage: 'done', title: 'Ready for pickup', empty: 'No orders waiting for pickup', dot: statusStyle.done.dot },
+  { stage: 'claimed', title: 'Claimed', empty: 'Drop an order here when it is handed over', dot: statusStyle.claimed.dot },
 ]
 
 interface QueueBoardProps {

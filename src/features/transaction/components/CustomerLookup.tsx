@@ -48,7 +48,7 @@ export function CustomerLookup({ selected, onSelect }: CustomerLookupProps) {
         <button
           type="button"
           onClick={() => onSelect(null)}
-          className="rounded-md p-1 text-slate-500 hover:bg-white hover:text-slate-900"
+          className="inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-white hover:text-slate-900"
           aria-label="Change customer"
         >
           <X className="size-4" />

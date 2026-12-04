@@ -46,7 +46,7 @@ export function Modal({ open, onClose, title, children, footer, className }: Mod
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                className="inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
                 aria-label="Close"
               >
                 <X className="size-4" />

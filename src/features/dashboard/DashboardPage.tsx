@@ -115,7 +115,7 @@ export function DashboardPage() {
             </div>
             <div className="flex flex-col-reverse">
               <dt className="text-sm text-slate-500">ready for pickup</dt>
-              <dd className={cn('text-4xl font-semibold tabular-nums', ready > 0 ? 'text-green-600' : 'text-slate-900')}>
+              <dd className={cn('text-4xl font-semibold tabular-nums', ready > 0 ? 'text-green-700' : 'text-slate-900')}>
                 <AnimatedNumber value={ready} format={integer} />
               </dd>
             </div>
@@ -123,7 +123,7 @@ export function DashboardPage() {
               <dt className="text-sm text-slate-500">washers free</dt>
               <dd className="text-4xl font-semibold tabular-nums text-slate-900">
                 <AnimatedNumber value={idle} format={integer} />
-                <span className="ml-1.5 text-xl font-normal text-slate-400">of {board.machines.length}</span>
+                <span className="ml-1.5 text-xl font-normal text-slate-500">of {board.machines.length}</span>
               </dd>
             </div>
           </dl>
@@ -138,7 +138,7 @@ export function DashboardPage() {
               <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
                 {board.machines.map((m) => {
                   const order = board.active.find((o) => o.machineLabel === m.label && (o.status === 'pending' || o.status === 'washing'))
-                  const tone = { idle: 'text-green-600', reserved: 'text-indigo-600', in_use: 'text-blue-600', maintenance: 'text-amber-600' }[m.status]
+                  const tone = { idle: 'text-green-700', reserved: 'text-indigo-600', in_use: 'text-blue-600', maintenance: 'text-amber-700' }[m.status]
                   const word = { idle: 'Free', reserved: 'Reserved', in_use: 'Washing', maintenance: 'Out of service' }[m.status]
                   return (
                     <li key={m.id} className="flex flex-col items-center rounded-xl border border-slate-200 bg-white px-3 py-4 text-center shadow-sm">
@@ -151,7 +151,7 @@ export function DashboardPage() {
                         </p>
                       )}
                       {m.status === 'reserved' && order && (
-                        <Button className="mt-3" size="sm" variant="blue" fullWidth onClick={() => setStarting(order)}>
+                        <Button className="mt-3" variant="blue" fullWidth onClick={() => setStarting(order)}>
                           Start washing
                         </Button>
                       )}
@@ -172,7 +172,7 @@ export function DashboardPage() {
                   <li key={d.id} className="flex flex-col items-center rounded-xl border border-slate-200 bg-white px-3 py-4 text-center shadow-sm">
                     <MachinePorthole status={d.status} label={d.label} />
                     <p className="mt-2 font-medium text-slate-900">{d.label}</p>
-                    <p className={cn('text-sm', d.status === 'idle' ? 'text-green-600' : d.status === 'maintenance' ? 'text-amber-600' : 'text-blue-600')}>
+                    <p className={cn('text-sm', d.status === 'idle' ? 'text-green-700' : d.status === 'maintenance' ? 'text-amber-700' : 'text-blue-600')}>
                       {d.status === 'idle' ? 'Free' : d.status === 'maintenance' ? 'Out of service' : 'Drying'}
                     </p>
                   </li>

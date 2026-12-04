@@ -37,10 +37,10 @@ export function ShelfMap({ shelves, orders, onSelect }: ShelfMapProps) {
                     onClick={() => holder && onSelect(holder)}
                     className={cn(
                       'flex h-14 w-full flex-col items-center justify-center rounded-lg border px-1 text-center',
-                      holder ? 'border-blue-200 bg-blue-50 hover:bg-blue-100' : 'border-dashed border-slate-200 text-slate-300',
+                      holder ? 'border-blue-200 bg-blue-50 hover:bg-blue-100' : 'border-dashed border-slate-300 text-slate-500',
                     )}
                   >
-                    <span className={cn('max-w-full truncate text-[10px] font-medium', holder ? 'text-blue-700' : 'text-slate-400')}>Bin {bin.name}</span>
+                    <span className={cn('max-w-full truncate text-[10px] font-medium', holder ? 'text-blue-700' : 'text-slate-500')}>Bin {bin.name}</span>
                     {holder && (
                       <>
                         <span className="w-full truncate text-xs font-medium text-slate-900">{holder.customerName ?? 'Walk-in'}</span>

@@ -4,6 +4,9 @@
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   --color-surface: #f6f8fa;
+  /* WCAG 2.2 1.4.3: Tailwind's slate-500 (#62748e) is 4.47:1 on the page background, just under 4.5:1.
+     This shade keeps the look and passes on every background the app uses (4.96:1 on slate-100). */
+  --color-slate-500: #5a6b83;
 }
 
 html,

@@ -3,6 +3,7 @@ import { Archive, GripVertical, WashingMachine, Wallet } from 'lucide-react'
 import type { OrderDetail, OrderStatus } from '@/lib/types'
 import { customerTypeLabel, peso, serviceTypeLabel, timeAgo } from '@/lib/format'
 import { orderBalance } from '@/lib/orderDetail'
+import { statusStyle } from '@/lib/statusStyle'
 import { Button, type ButtonProps } from '@/shared/ui'
 import { cn } from '@/shared/cn'
 
@@ -16,12 +17,6 @@ const nextStep: Record<Stage, { to: OrderStatus; label: string; variant: NonNull
   done: { to: 'claimed', label: 'Handed over', variant: 'primary' },
 }
 
-const accent: Record<Stage, string> = {
-  pending: 'border-l-amber-400',
-  washing: 'border-l-blue-500',
-  drying: 'border-l-violet-500',
-  done: 'border-l-green-500',
-}
 
 interface OrderTicketProps {
   order: OrderDetail & { status: Stage }
@@ -53,7 +48,7 @@ export function OrderTicket({ order: o, now, onAdvance, onStart, onDry, onPay, o
       animate={{ opacity: isDragging ? 0.45 : 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-      className={cn('rounded-lg border border-l-4 border-slate-200 bg-white shadow-sm', accent[o.status])}
+      className={cn('rounded-lg border border-l-4 border-slate-200 bg-white shadow-sm', statusStyle[o.status].stripe)}
     >
       {/* A plain div carries the HTML5 drag events: motion's own onDrag props mean something else. */}
       <div
@@ -69,7 +64,7 @@ export function OrderTicket({ order: o, now, onAdvance, onStart, onDry, onPay, o
       >
         <div className="flex items-start justify-between gap-2">
           <p className="flex min-w-0 items-center gap-1 font-medium text-slate-900">
-            <GripVertical className="-ml-1 size-4 shrink-0 text-slate-300" aria-hidden />
+            <GripVertical className="-ml-1 size-4 shrink-0 text-slate-500" aria-hidden />
             <span className="truncate">{o.customerName ?? customerTypeLabel[o.customerType]}</span>
           </p>
           <span className="shrink-0 font-mono text-sm text-slate-500" title={o.code}>
@@ -85,7 +80,7 @@ export function OrderTicket({ order: o, now, onAdvance, onStart, onDry, onPay, o
               <WashingMachine className="size-3.5" aria-hidden /> {o.status === 'pending' ? `Reserved ${o.machineLabel}` : o.machineLabel}
             </span>
           ) : (
-            o.status === 'pending' && <span className="text-amber-600">No washer yet</span>
+            o.status === 'pending' && <span className="text-amber-700">No washer yet</span>
           )}
         </p>
 
@@ -106,18 +101,18 @@ export function OrderTicket({ order: o, now, onAdvance, onStart, onDry, onPay, o
         )}
 
         {balance > 0 && (
-          <Button className="mt-3" size="sm" variant="outline" fullWidth icon={<Wallet className="size-3.5" />} onClick={() => onPay(o)}>
+          <Button className="mt-3" variant="outline" fullWidth icon={<Wallet className="size-3.5" />} onClick={() => onPay(o)}>
             Record payment · {peso(balance)} due
           </Button>
         )}
 
         <div className={cn('mt-3 grid gap-2', o.status === 'done' ? 'grid-cols-[auto_1fr]' : 'grid-cols-1')}>
           {o.status === 'done' && (
-            <Button size="sm" variant="outline" icon={<Archive className="size-3.5" />} onClick={() => onShelf(o)}>
+            <Button variant="outline" icon={<Archive className="size-3.5" />} onClick={() => onShelf(o)}>
               {o.shelfLocation ? 'Move' : 'Shelf'}
             </Button>
           )}
-          <Button size="sm" fullWidth variant={step.variant} onClick={() => (o.status === 'pending' ? onStart(o) : o.status === 'washing' ? onDry(o) : onAdvance(o.id, step.to))}>
+          <Button fullWidth variant={step.variant} onClick={() => (o.status === 'pending' ? onStart(o) : o.status === 'washing' ? onDry(o) : onAdvance(o.id, step.to))}>
             {step.label}
           </Button>
         </div>

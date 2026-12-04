@@ -134,7 +134,7 @@ export function CommandPalette({ commands }: { commands: PaletteCommand[] }) {
             className="relative w-full max-w-lg overflow-hidden rounded-xl bg-white shadow-xl"
           >
             <div className="flex items-center gap-3 border-b border-slate-200 px-4">
-              <Search className="size-4 shrink-0 text-slate-400" aria-hidden />
+              <Search className="size-4 shrink-0 text-slate-500" aria-hidden />
               <input
                 autoFocus
                 value={query}
@@ -145,7 +145,7 @@ export function CommandPalette({ commands }: { commands: PaletteCommand[] }) {
                 aria-expanded="true"
                 aria-controls="palette-list"
                 aria-activedescendant={results[active] ? `palette-${results[active].id}` : undefined}
-                className="h-14 w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                className="h-14 w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
               />
               <kbd className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Esc</kbd>
             </div>
@@ -169,7 +169,7 @@ export function CommandPalette({ commands }: { commands: PaletteCommand[] }) {
                     {Icon && <Icon className="size-4 shrink-0 text-blue-600" aria-hidden />}
                     <span className="flex-1 truncate">{c.label}</span>
                     <span className="text-xs text-slate-500">{c.group}</span>
-                    {i === active && <CornerDownLeft className="size-3.5 text-slate-400" aria-hidden />}
+                    {i === active && <CornerDownLeft className="size-3.5 text-slate-500" aria-hidden />}
                   </li>
                 )
               })}

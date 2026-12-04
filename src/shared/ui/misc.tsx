@@ -2,11 +2,14 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ArrowLeft, Loader2 } from 'lucide-react'
+import { initials, orderStatusLabel } from '@/lib/format'
+import { statusStyle } from '@/lib/statusStyle'
+import type { OrderStatus } from '@/lib/types'
 import { cn } from '../cn'
 import { MachinePorthole } from './MachinePorthole'
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cn('size-5 animate-spin text-slate-400', className)} aria-label="Loading" />
+  return <Loader2 className={cn('size-5 animate-spin text-slate-500', className)} aria-label="Loading" />
 }
 
 /** The shop's own washing machine, running, while a page loads. */
@@ -91,5 +94,56 @@ export function FadeIn({ index = 0, children, className }: { index?: number; chi
     >
       {children}
     </motion.div>
+  )
+}
+
+/** An order status in its colour from lib/statusStyle, with its name from Table 3 (Received, Ready, …). */
+export function StatusBadge({ status }: { status: OrderStatus }) {
+  return (
+    <span className={cn('inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium', statusStyle[status].badge)}>
+      <span className={cn('size-1.5 rounded-full', statusStyle[status].dot)} aria-hidden />
+      {orderStatusLabel[status]}
+    </span>
+  )
+}
+
+// Soft backgrounds with dark text, all 7:1 or more. The same customer always gets the same colour.
+const avatarTones = [
+  'bg-amber-100 text-amber-800',
+  'bg-blue-100 text-blue-800',
+  'bg-green-100 text-green-800',
+  'bg-violet-100 text-violet-800',
+  'bg-rose-100 text-rose-800',
+  'bg-teal-100 text-teal-800',
+]
+
+function toneFor(key: string): string {
+  let hash = 0
+  for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) | 0
+  return avatarTones[Math.abs(hash) % avatarTones.length]
+}
+
+/** Initials badge, name and phone, so a regular customer is easy to spot in a list. Walk-ins show a plain label. */
+export function CustomerCell({ name, phone, fallback }: { name: string | null; phone: string | null; fallback: string }) {
+  if (!name) {
+    return (
+      <span className="flex items-center gap-2.5">
+        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-medium text-slate-600" aria-hidden>
+          –
+        </span>
+        <span className="text-slate-600">{fallback}</span>
+      </span>
+    )
+  }
+  return (
+    <span className="flex items-center gap-2.5">
+      <span className={cn('inline-flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold', toneFor(phone ?? name))} aria-hidden>
+        {initials(name)}
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate font-medium text-slate-900">{name}</span>
+        {phone && <span className="block font-mono text-xs text-slate-500">{phone}</span>}
+      </span>
+    </span>
   )
 }

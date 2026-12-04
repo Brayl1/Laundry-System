@@ -49,7 +49,7 @@ export function MachinePicker({ machines, value, onChange, isAvailable, heldId, 
           >
             <MachinePorthole status={m.status} label={m.label} className="size-14" />
             <span className="mt-1.5 text-sm font-medium text-slate-900">{m.label}</span>
-            <span className={cn('text-xs', available ? 'text-green-600' : 'text-slate-500')}>
+            <span className={cn('text-xs', available ? 'text-green-700' : 'text-slate-500')}>
               {m.id === heldId ? 'Held for this order' : statusText[m.status]}
             </span>
           </button>

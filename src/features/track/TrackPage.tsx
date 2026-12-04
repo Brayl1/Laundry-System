@@ -80,13 +80,13 @@ export function TrackPage() {
                         'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium',
                         done && 'bg-green-600 text-white',
                         active && 'bg-blue-600 text-white ring-4 ring-blue-100',
-                        !done && !active && 'bg-slate-100 text-slate-400',
+                        !done && !active && 'bg-slate-100 text-slate-500',
                       )}
                     >
                       {done ? <Check className="size-3.5" aria-hidden /> : i + 1}
                     </span>
                     <div>
-                      <p className={cn('text-sm font-medium', active ? 'text-slate-900' : done ? 'text-slate-700' : 'text-slate-400')}>
+                      <p className={cn('text-sm font-medium', active ? 'text-slate-900' : done ? 'text-slate-700' : 'text-slate-500')}>
                         {s.title}
                         {active && <span className="sr-only"> (current step)</span>}
                       </p>

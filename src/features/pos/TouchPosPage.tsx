@@ -212,14 +212,14 @@ export function TouchPosPage() {
                 <UserRound className="size-4 shrink-0 text-blue-700" aria-hidden />
                 <span className="truncate">{customer.name}</span>
               </p>
-              <button type="button" onClick={() => setCustomer(null)} className="rounded-md p-1 text-slate-500 hover:bg-white" aria-label="Remove customer">
+              <button type="button" onClick={() => setCustomer(null)} className="inline-flex size-11 items-center justify-center rounded-md text-slate-500 hover:bg-white" aria-label="Remove customer">
                 <X className="size-4" />
               </button>
             </div>
           ) : (
             <>
               <div className="relative">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" aria-hidden />
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" aria-hidden />
                 <input
                   value={lookup}
                   onChange={(e) => setLookup(e.target.value)}
