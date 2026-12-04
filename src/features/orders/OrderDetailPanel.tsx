@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Printer, Wallet, X } from 'lucide-react'
+import { Archive, Printer, StickyNote, Wallet, X } from 'lucide-react'
 import type { OrderDetail, OrderStatus } from '@/lib/types'
 import { customerTypeLabel, formatDateTime, paidStatusLabel, paymentLabel, peso, serviceTypeLabel } from '@/lib/format'
+import { shelfParts } from '@/lib/orderDetail'
 import { statusStyle } from '@/lib/statusStyle'
 import { cn } from '@/shared/cn'
 import { Button, CustomerCell, ErrorNote, Spinner, StatusBadge } from '@/shared/ui'
@@ -15,10 +16,12 @@ interface OrderDetailPanelProps {
   onClose: () => void
   onPrint: (order: OrderDetail) => void
   onPay: (order: OrderDetail) => void
+  /** Opens the shelf dialog. Left out where shelves cannot be changed (the Orders page). */
+  onShelf?: (order: OrderDetail) => void
 }
 
 /** Everything about one order in a panel that slides in from the right: progress, money, payments and cycles. */
-export function OrderDetailPanel({ order, onClose, onPrint, onPay }: OrderDetailPanelProps) {
+export function OrderDetailPanel({ order, onClose, onPrint, onPay, onShelf }: OrderDetailPanelProps) {
   const open = order !== null
   const closeRef = useRef<HTMLButtonElement>(null)
 
@@ -65,7 +68,7 @@ export function OrderDetailPanel({ order, onClose, onPrint, onPay }: OrderDetail
                 </button>
               </div>
             </header>
-            <PanelBody key={order.id} order={order} />
+            <PanelBody key={order.id} order={order} onShelf={onShelf} />
             <footer className="grid grid-cols-2 gap-3 border-t border-slate-200 px-5 py-4">
               <Button variant="outline" icon={<Printer className="size-4" />} onClick={() => onPrint(order)}>
                 Print receipt
@@ -82,7 +85,7 @@ export function OrderDetailPanel({ order, onClose, onPrint, onPay }: OrderDetail
   )
 }
 
-function PanelBody({ order }: { order: OrderDetail }) {
+function PanelBody({ order, onShelf }: { order: OrderDetail; onShelf?: (order: OrderDetail) => void }) {
   const [history, setHistory] = useState<OrderHistory | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -106,6 +109,8 @@ function PanelBody({ order }: { order: OrderDetail }) {
         <span className="text-xs text-slate-500">{customerTypeLabel[order.customerType]}</span>
       </section>
 
+      <Storage order={order} onShelf={onShelf} />
+
       <section aria-labelledby="progress-heading">
         <h3 id="progress-heading" className="mb-3 text-sm font-medium text-slate-900">
           Progress
@@ -121,7 +126,6 @@ function PanelBody({ order }: { order: OrderDetail }) {
           <Item label="Service" value={serviceTypeLabel[order.serviceType]} />
           <Item label="Weight" value={`${order.weightKg} kg at ${peso(order.pricePerKg)}/kg`} />
           <Item label="Washer" value={order.machineLabel ?? 'Not assigned'} />
-          <Item label="Shelf" value={order.shelfLocation ?? 'Not stored yet'} />
           <Item label="Cashier" value={order.cashierName} />
           {history?.notes && <Item label="Notes" value={history.notes} />}
         </dl>
@@ -270,5 +274,40 @@ function Line({ label, value, strong, border, tone }: { label: string; value: st
       <dt className="text-slate-600">{label}</dt>
       <dd className={cn('tabular-nums', tone)}>{value}</dd>
     </div>
+  )
+}
+
+/** Where the bag is and the note the cashier wrote, shown in full. */
+function Storage({ order, onShelf }: { order: OrderDetail; onShelf?: (order: OrderDetail) => void }) {
+  const { place, note } = shelfParts(order)
+  const stored = place !== null || note !== null
+  if (!stored && !onShelf) return null
+  return (
+    <section aria-labelledby="storage-heading" className="rounded-xl border border-blue-100 bg-blue-50/60 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 id="storage-heading" className="text-xs font-medium tracking-wide text-blue-800 uppercase">
+            Storage
+          </h3>
+          <p className="mt-1 flex items-center gap-2 text-base font-semibold text-slate-900">
+            <Archive className="size-4 shrink-0 text-blue-700" aria-hidden />
+            {place ?? (stored ? 'No bin chosen' : 'Not on a shelf yet')}
+          </p>
+        </div>
+        {onShelf && (
+          <Button size="sm" variant="outline" onClick={() => onShelf(order)}>
+            {stored ? 'Change shelf' : 'Put on shelf'}
+          </Button>
+        )}
+      </div>
+      {note && (
+        <figure className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+          <figcaption className="flex items-center gap-1.5 text-xs font-medium text-amber-800">
+            <StickyNote className="size-3.5" aria-hidden /> Note
+          </figcaption>
+          <blockquote className="mt-1 text-sm whitespace-pre-wrap break-words text-slate-900">{note}</blockquote>
+        </figure>
+      )}
+    </section>
   )
 }

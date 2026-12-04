@@ -6,6 +6,8 @@ import { useAuth } from '@/features/auth'
 import { notifyReady } from '@/features/notifications'
 import { PaymentModal, recordPayment } from '@/features/payments'
 import { ShelfMap, ShelfModal } from '@/features/shelf'
+import { OrderDetailPanel } from '@/features/orders'
+import { ReceiptModal } from '@/features/receipt'
 import { orderBalance } from '@/lib/orderDetail'
 import type { OrderDetail, OrderStatus, PaymentMethod } from '@/lib/types'
 import { AnimatedNumber, Button, Card, ErrorNote, MachinePorthole, PageLoader } from '@/shared/ui'
@@ -34,6 +36,8 @@ export function DashboardPage() {
   const [paying, setPaying] = useState<{ order: OrderDetail; atPickup: boolean } | null>(null)
   const [shelving, setShelving] = useState<OrderDetail | null>(null)
   const [moveNote, setMoveNote] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [printing, setPrinting] = useState<OrderDetail | null>(null)
   const clock = useClock(30_000)
   const now = clock.getTime()
 
@@ -70,6 +74,8 @@ export function DashboardPage() {
   const firstName = profile?.display_name.split(' ')[0] ?? ''
   const idle = board?.machines.filter((m) => m.status === 'idle').length ?? 0
   const ready = board?.active.filter((o) => o.status === 'done').length ?? 0
+  // Read from the live board, so a new shelf or payment shows in the open panel at once.
+  const opened = board?.active.find((o) => o.id === openId) ?? null
 
   return (
     <div className="space-y-10">
@@ -209,6 +215,7 @@ export function DashboardPage() {
                 onDry={setDrying}
                 onPay={(order) => setPaying({ order, atPickup: false })}
                 onShelf={setShelving}
+                onOpen={(o) => setOpenId(o.id)}
                 onMove={handleMove}
               />
             )}
@@ -236,6 +243,14 @@ export function DashboardPage() {
           void advance(order.id, 'claimed')
         }}
       />
+      <OrderDetailPanel
+        order={opened}
+        onClose={() => setOpenId(null)}
+        onPrint={setPrinting}
+        onPay={(order) => setPaying({ order, atPickup: false })}
+        onShelf={setShelving}
+      />
+      <ReceiptModal order={printing} onClose={() => setPrinting(null)} />
       <StartWashingModal order={starting} machines={board?.machines ?? []} onClose={() => setStarting(null)} onConfirm={start} />
     </div>
   )

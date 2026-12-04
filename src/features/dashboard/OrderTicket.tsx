@@ -1,8 +1,8 @@
 import { motion } from 'motion/react'
-import { Archive, GripVertical, WashingMachine, Wallet } from 'lucide-react'
+import { Archive, ChevronRight, GripVertical, StickyNote, WashingMachine, Wallet } from 'lucide-react'
 import type { OrderDetail, OrderStatus } from '@/lib/types'
 import { customerTypeLabel, peso, serviceTypeLabel, timeAgo } from '@/lib/format'
-import { orderBalance } from '@/lib/orderDetail'
+import { orderBalance, shelfParts } from '@/lib/orderDetail'
 import { statusStyle } from '@/lib/statusStyle'
 import { Button, type ButtonProps } from '@/shared/ui'
 import { cn } from '@/shared/cn'
@@ -29,6 +29,8 @@ interface OrderTicketProps {
   /** Opens the payment dialog (storage charge or any unpaid balance). */
   onPay: (order: OrderDetail) => void
   onShelf: (order: OrderDetail) => void
+  /** Opens the order detail panel (storage, note, payments, progress). */
+  onOpen: (order: OrderDetail) => void
   /** Drag and drop. The buttons stay as the fallback for touch screens and keyboards. */
   isDragging: boolean
   onDragStart: (id: string) => void
@@ -37,9 +39,10 @@ interface OrderTicketProps {
 
 export const DRAG_MIME = 'application/x-laundry-order'
 
-export function OrderTicket({ order: o, now, onAdvance, onStart, onDry, onPay, onShelf, isDragging, onDragStart, onDragEnd }: OrderTicketProps) {
+export function OrderTicket({ order: o, now, onAdvance, onStart, onDry, onPay, onShelf, onOpen, isDragging, onDragStart, onDragEnd }: OrderTicketProps) {
   const step = nextStep[o.status]
   const balance = orderBalance(o)
+  const shelf = shelfParts(o)
   return (
     <motion.li
       layout
@@ -67,9 +70,15 @@ export function OrderTicket({ order: o, now, onAdvance, onStart, onDry, onPay, o
             <GripVertical className="-ml-1 size-4 shrink-0 text-slate-500" aria-hidden />
             <span className="truncate">{o.customerName ?? customerTypeLabel[o.customerType]}</span>
           </p>
-          <span className="shrink-0 font-mono text-sm text-slate-500" title={o.code}>
+          <button
+            type="button"
+            onClick={() => onOpen(o)}
+            className="-my-1 -mr-1 shrink-0 rounded-md px-1.5 py-1 font-mono text-sm text-slate-500 hover:bg-slate-100 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-500"
+            aria-label={`Open details of ${o.code}`}
+            title="Open order details"
+          >
             #{o.code.slice(-4)}
-          </span>
+          </button>
         </div>
 
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
@@ -93,11 +102,28 @@ export function OrderTicket({ order: o, now, onAdvance, onStart, onDry, onPay, o
           <p className="mt-2 inline-flex items-center rounded-md bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800">Storage charge {peso(o.storageCharge)}</p>
         )}
 
-        {o.shelfLocation && (
-          <p className="mt-2 inline-flex max-w-full items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-xs text-blue-800">
-            <Archive className="size-3.5 shrink-0" aria-hidden />
-            <span className="truncate">{o.shelfLocation}</span>
-          </p>
+        {(shelf.place || shelf.note) && (
+          // Opens the order panel, where the full note is shown. The note is often longer than the card.
+          <button
+            type="button"
+            onClick={() => onOpen(o)}
+            className="group mt-2 flex w-full items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-2.5 py-2 text-left transition-colors hover:border-blue-200 hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-blue-500"
+            aria-label={`Storage for ${o.code}: ${shelf.place ?? 'no bin'}${shelf.note ? `, note: ${shelf.note}` : ''}. Open details`}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5 text-xs font-medium text-blue-800">
+                <Archive className="size-3.5 shrink-0" aria-hidden />
+                <span className="truncate">{shelf.place ?? 'Note only'}</span>
+              </span>
+              {shelf.note && (
+                <span className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-700">
+                  <StickyNote className="size-3.5 shrink-0 text-amber-700" aria-hidden />
+                  <span className="truncate">{shelf.note}</span>
+                </span>
+              )}
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-blue-700 transition-transform group-hover:translate-x-0.5" aria-hidden />
+          </button>
         )}
 
         {balance > 0 && (

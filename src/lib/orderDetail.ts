@@ -35,3 +35,15 @@ export function mapOrderDetail(row: OrderDetailRow): OrderDetail {
 export function orderBalance(o: Pick<OrderDetail, 'total' | 'storageCharge' | 'amountPaid'>): number {
   return Math.max(Math.round((o.total + o.storageCharge - o.amountPaid) * 100) / 100, 0)
 }
+
+/**
+ * Where a bag is kept, split into the place and the note the cashier typed.
+ * The database joins them as "Shelf 1, Bin A · blue bag"; the note can also be there without a bin.
+ */
+export function shelfParts(o: Pick<OrderDetail, 'shelfBinId' | 'shelfLocation' | 'shelfNote'>): { place: string | null; note: string | null } {
+  const note = o.shelfNote?.trim() || null
+  if (!o.shelfBinId) return { place: null, note }
+  const location = o.shelfLocation ?? ''
+  const place = note && location.endsWith(` · ${note}`) ? location.slice(0, -(` · ${note}`).length) : location.split(' · ')[0]
+  return { place: place || null, note }
+}

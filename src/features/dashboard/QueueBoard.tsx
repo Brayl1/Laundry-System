@@ -31,6 +31,7 @@ interface QueueBoardProps {
   onDry: (order: OrderDetail) => void
   onPay: (order: OrderDetail) => void
   onShelf: (order: OrderDetail) => void
+  onOpen: (order: OrderDetail) => void
   /** A card was dropped on another column. The page decides what that means (see resolveMove). */
   onMove: (order: OrderDetail, to: OrderStatus) => void
 }
@@ -39,7 +40,7 @@ interface QueueBoardProps {
  * Pending, washing, drying, ready and claimed columns. Drag a card to the next column to advance it;
  * the buttons on each card do the same for touch screens and keyboard users.
  */
-export function QueueBoard({ orders, now, onAdvance, onStart, onDry, onPay, onShelf, onMove }: QueueBoardProps) {
+export function QueueBoard({ orders, now, onAdvance, onStart, onDry, onPay, onShelf, onOpen, onMove }: QueueBoardProps) {
   const [dragId, setDragId] = useState<string | null>(null)
   const [overStage, setOverStage] = useState<OrderStatus | null>(null)
   const dragged = orders.find((o) => o.id === dragId) ?? null
@@ -103,6 +104,7 @@ export function QueueBoard({ orders, now, onAdvance, onStart, onDry, onPay, onSh
                       onDry={onDry}
                       onPay={onPay}
                       onShelf={onShelf}
+                      onOpen={onOpen}
                       isDragging={dragId === o.id}
                       onDragStart={setDragId}
                       onDragEnd={endDrag}

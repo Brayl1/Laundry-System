@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { initials, paidStatusLabel, paymentLabel, timeAgo } from './format'
+import { shelfParts } from './orderDetail'
 
 describe('timeAgo', () => {
   const now = new Date('2026-10-30T12:00:00Z').getTime()
@@ -35,5 +36,14 @@ describe('initials', () => {
     expect(initials('Maria dela Cruz')).toBe('MC')
     expect(initials('  ana  ')).toBe('AN')
     expect(initials('')).toBe('?')
+  })
+})
+
+describe('shelfParts', () => {
+  it('splits the place from the note', () => {
+    expect(shelfParts({ shelfBinId: 'b1', shelfLocation: 'Shelf 1, Bin A · gisi sa likod', shelfNote: 'gisi sa likod' })).toEqual({ place: 'Shelf 1, Bin A', note: 'gisi sa likod' })
+    expect(shelfParts({ shelfBinId: 'b1', shelfLocation: 'Shelf 2, Bin C', shelfNote: null })).toEqual({ place: 'Shelf 2, Bin C', note: null })
+    expect(shelfParts({ shelfBinId: null, shelfLocation: 'by the door', shelfNote: 'by the door' })).toEqual({ place: null, note: 'by the door' })
+    expect(shelfParts({ shelfBinId: null, shelfLocation: null, shelfNote: null })).toEqual({ place: null, note: null })
   })
 })
