@@ -8,6 +8,7 @@ import { Badge, Button, Card, ErrorNote, Input, Modal, PageHeader, PageLoader, S
 import { getShopName, reminderMessage, sendSms } from '@/features/notifications'
 import { fetchCustomerBalance, searchCustomers } from '@/features/transaction/api'
 import { StatTile } from '@/features/reports/StatTile'
+import { subscribeToOrders } from '@/features/orders'
 import { addLedgerEntry, fetchLedger, fetchLedgerEntries, fetchUnpaidOrders, payCustomerBalance, reverseLedgerEntry, type LedgerEntryWithReversal } from './api'
 import { totalOutstanding, type CustomerLedger, type CustomerRef, type LedgerKind } from './calc'
 
@@ -20,6 +21,9 @@ interface EntryTarget {
 
 export function LedgerPage() {
   const ledger = useLoad(fetchLedger)
+  const reloadLedger = ledger.reload
+  // Orders handed over unpaid, and payments made anywhere in the app, show up here without a refresh.
+  useEffect(() => subscribeToOrders(() => void reloadLedger()), [reloadLedger])
   const [query, setQuery] = useState('')
   const [entryFor, setEntryFor] = useState<EntryTarget | null>(null)
   const [historyId, setHistoryId] = useState<string | null>(null)

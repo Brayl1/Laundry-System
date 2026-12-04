@@ -26,11 +26,17 @@ export function PaymentModal({ order, atPickup, onClose, onPay, onReleaseUnpaid 
 
 function PaymentForm({ order, atPickup, onClose, onPay, onReleaseUnpaid }: Omit<PaymentModalProps, 'order'> & { order: OrderDetail }) {
   const balance = orderBalance(order)
-  const [amount, setAmount] = useState(balance.toFixed(2))
+  // At pickup the box starts empty so a payment is never recorded by accident.
+  const [amount, setAmount] = useState(atPickup ? '' : balance.toFixed(2))
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [reference, setReference] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // At pickup the cashier chooses on purpose: the customer pays now, or the balance goes on their credit.
+  // Only a returning customer has an account to keep a balance on; a walk-in pays before taking the laundry.
+  const canOwe = order.customerType === 'returning' && order.customerName !== null
+  const [when, setWhen] = useState<'now' | 'later'>('now')
+  const firstName = order.customerName?.split(' ')[0] ?? 'the customer'
 
   const value = Number(amount)
   const valid = Number.isFinite(value) && value > 0 && value <= balance
@@ -72,7 +78,51 @@ function PaymentForm({ order, atPickup, onClose, onPay, onReleaseUnpaid }: Omit<
         </div>
       </dl>
 
+      {atPickup && (
+        <div role="radiogroup" aria-label="When the customer pays" className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1">
+          {(
+            [
+              ['now', 'Pays now'],
+              ['later', 'Pay later (credit)'],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={when === k}
+              disabled={k === 'later' && !canOwe}
+              onClick={() => setWhen(k)}
+              className={cn(
+                'min-h-10 rounded-md text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40',
+                when === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {atPickup && !canOwe && <p className="-mt-2 text-xs text-slate-500">Walk-ins pay before pickup. Pick a returning customer at the counter to allow credit.</p>}
+
+      {atPickup && when === 'later' ? (
+        <div className="space-y-3">
+          <p className="rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+            {firstName} takes the laundry now. <strong>{peso(balance)}</strong> is added to their balance and shows in the{' '}
+            <strong>Credit Ledger</strong>, where it can be paid later.
+          </p>
+          <Button variant="blue" fullWidth onClick={() => onReleaseUnpaid(order)}>
+            Hand over · add {peso(balance)} to credit
+          </Button>
+        </div>
+      ) : (
+        <>
       <Input label="Amount (PHP)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      {atPickup && (
+        <button type="button" onClick={() => setAmount(balance.toFixed(2))} className="-mt-2 min-h-10 text-left text-sm font-medium text-blue-700 hover:underline">
+          Fill in the full balance ({peso(balance)})
+        </button>
+      )}
 
       <div role="radiogroup" aria-label="Payment method" className="grid grid-cols-2 gap-2">
         {(['cash', 'qr'] as const).map((m) => (
@@ -83,7 +133,7 @@ function PaymentForm({ order, atPickup, onClose, onPay, onReleaseUnpaid }: Omit<
             aria-checked={method === m}
             onClick={() => setMethod(m)}
             className={cn(
-              'h-11 rounded-xl border-2 text-sm font-medium',
+              'min-h-11 rounded-xl border-2 text-sm font-medium',
               method === m ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700 hover:border-slate-300',
             )}
           >
@@ -93,19 +143,21 @@ function PaymentForm({ order, atPickup, onClose, onPay, onReleaseUnpaid }: Omit<
       </div>
       {method === 'qr' && <Input label="GCash reference no. (optional)" maxLength={50} value={reference} onChange={(e) => setReference(e.target.value)} />}
 
-      {value > balance && <p className="text-xs text-red-600">The amount is more than the balance due.</p>}
+      {value > balance && <p className="text-xs text-red-700">The amount is more than the balance due.</p>}
+      {atPickup && canOwe && valid && value < balance && (
+        <p className="text-xs text-slate-600">
+          The other {peso(Math.round((balance - value) * 100) / 100)} stays on {firstName}'s balance in the Credit Ledger.
+        </p>
+      )}
       <ErrorNote message={error} />
 
       <div className="grid gap-2 pt-1">
         <Button variant="success" loading={saving} disabled={!valid} onClick={save}>
-          {atPickup ? 'Record payment' : 'Save payment'}
+          {atPickup ? `Record ${valid ? peso(value) : 'payment'}` : 'Save payment'}
         </Button>
-        {atPickup && (
-          <Button variant="outline" disabled={saving} onClick={() => onReleaseUnpaid(order)}>
-            Hand over without paying
-          </Button>
-        )}
       </div>
+        </>
+      )}
     </div>
   )
 }
