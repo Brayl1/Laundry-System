@@ -1,4 +1,8 @@
-## Laundry Shop
+## Suds & Stats
+
+A web-based operations, inventory and order tracking system for **Triple V Laundry Hub**, Camaman-an, Cagayan de Oro
+City. Made in partial fulfillment of the requirements for Fundamentals of Database Systems, Department of Computer
+Science, University of Science and Technology of Southern Philippines (USTP).
 
 A point-of-sale and shop-management web app for a laundry shop. Cashiers take orders and run the washers from a
 live dashboard. Admins manage staff, prices, stock and reports from a separate admin panel.
@@ -7,11 +11,15 @@ Built with React, TypeScript, Vite and Tailwind CSS. Supabase provides the datab
 
 ## Team
 
-| Member | GitHub |
-|---|---|
-| Brayl1 | [@Brayl1](https://github.com/Brayl1) |
-| KvassAndVodka | [@KvassAndVodka](https://github.com/KvassAndVodka) |
-| _Add each remaining member's name_ | _@their-username_ |
+| Role | Member | GitHub |
+|---|---|---|
+| Project lead | Stefe Kira R. Albarece | |
+| Developer | Brylle C. Palao | [@Brayl1](https://github.com/Brayl1) |
+| Interview and requirements | Antonette Hian Serato | |
+| Documentation and testing | Pepito Sia III | |
+| Database designer | Trisha Mae Poligrates | |
+
+Other contributor accounts on the repository: [@KvassAndVodka](https://github.com/KvassAndVodka).
 
 Every change goes through an issue and a pull request. See `.github/pull_request_template.md`.
 
@@ -20,6 +28,9 @@ Every change goes through an issue and a pull request. See `.github/pull_request
 **Cashier side**
 - Live dashboard: today's orders, washers (free, reserved, in use) and an order queue that updates by itself
 - New transaction wizard: customer, service, weight, add-ons, washer, payment, receipt
+- Pay in full, pay part now or pay later (returning customers); at pickup the cashier either takes payment or adds
+  the balance to the customer's credit, which then shows in the Credit Ledger
+- Cash or QR payments: choosing QR shows the shop's QR code (GCash, Maya…) for the customer to scan
 - Washer assignment: a washer is reserved when the order is created and switches to *In use* only when the cashier confirms the clothes are loaded
 - Touch POS screen for tablets, drag-and-drop order queue, printable receipts
 - Shelf map: store finished bags in a bin, with one active order per bin
@@ -27,6 +38,9 @@ Every change goes through an issue and a pull request. See `.github/pull_request
 
 **Admin panel** (`/admin`)
 - Overview, orders, customers, credit ledger (utang), reports with CSV export
+- Credit Ledger: unpaid order balances and old-account credit per customer, updated live; one payment settles the
+  oldest unpaid orders first, then the credit
+- Payment QR: add the shop's QR codes with a name and picture, rename, replace the picture, turn off or remove
 - Staff accounts: add, change role, deactivate, reset password
 - Pricing and add-ons, machines, inventory with low-stock alerts, shelves, shop info
 - Audit log of changes
@@ -194,6 +208,21 @@ The frontend is a static build hosted on Vercel. The database, sign-in and API r
 
 With the Git repository connected, every push to `main` redeploys to production, and other branches get preview
 links.
+
+### Alignment with the paper
+
+Checked against *Suds & Stats* (final paper, December 2026). Order tracking, payments and balances, storage charge,
+machines, stock movements, reports, audit log and credit ledger follow the business rules. Still open:
+
+| Area | Paper | System now | To do |
+|---|---|---|---|
+| Pricing (BR3, BR6 to BR15) | Service catalog and order line items: 8 kg minimum, dry cycle and extra-dry blocks, drop-off package, specialty items | Weight times one price per kg, plus add-ons | Build SERVICE_CATALOG and ORDER_LINE_ITEM billing, or revise the paper |
+| Live prices | ₱10 per kg, Fabric Softener ₱30 | ₱70 per kg, Fabric Softener ₱20 | Fix in Admin > Pricing |
+| Trusted staff (BR29) | Owner, Trusted Staff, Cashier | Admin and Cashier; `can_edit_records` is stored but not used | Add the Trusted Staff permission |
+| Balance warning (BR22) | Warning when a customer who owes starts a new order | Shown only in the Credit Ledger | Add the warning to the new-order screen and touch POS |
+| Supplies (BR25) | Detergent and fabric softener deducted per kg | No supplies on the live database | Add them in Admin > Inventory |
+| ERD and data dictionary | SERIAL keys, APP_USER, first and last name, CASH/GCASH | UUID keys, `profiles`, one `name`, `cash`/`qr`, plus shelves, add-ons, settings, SMS log and QR codes | Update the paper's figures from the real schema |
+| Screenshots (Figures 5 to 9) | Earlier layout | New queue, order details panel, QR payments, ledger | Retake before submitting |
 
 ## Branches
 
