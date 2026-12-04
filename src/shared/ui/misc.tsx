@@ -6,18 +6,19 @@ import { initials, orderStatusLabel } from '@/lib/format'
 import { statusStyle } from '@/lib/statusStyle'
 import type { OrderStatus } from '@/lib/types'
 import { cn } from '../cn'
-import { MachinePorthole } from './MachinePorthole'
 
 export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cn('size-5 animate-spin text-slate-500', className)} aria-label="Loading" />
 }
 
-/** The shop's own washing machine, running, while a page loads. */
+/**
+ * Shown while a page or table loads. Nothing visible: the content appears as soon as the data arrives.
+ * Screen readers still hear "Loading" so the empty space is not a mystery.
+ */
 export function PageLoader() {
   return (
-    <div role="status" className="flex min-h-60 flex-col items-center justify-center gap-3">
-      <MachinePorthole status="in_use" label="Loading" className="size-20" />
-      <p className="text-xs text-slate-500">Loading…</p>
+    <div role="status" className="min-h-60">
+      <span className="sr-only">Loading…</span>
     </div>
   )
 }
