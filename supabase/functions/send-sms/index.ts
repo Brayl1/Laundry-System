@@ -10,7 +10,7 @@
 //   * it sends only the shop's own messages, built here from the database:
 //       dropoff  - "we got your laundry" with the tracking link, for an existing order, to that order's customer
 //       ready    - "ready for pickup", for an existing order, to that order's customer
-//       reminder - a balance reminder, to a customer who owes the shop money on the credit ledger
+//       reminder - a balance reminder, to a customer who owes the shop money (unpaid orders or credit)
 //   * limits per staff account, per order, per customer and per day, counted from sms_log
 //   * the log line is written here with the service role; the browser cannot write to sms_log
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase to every function.
@@ -132,13 +132,13 @@ Deno.serve(async (req) => {
     if (!customerId) return json({ error: 'Which customer?' }, 400)
     const { data: owed } = await admin
       .from('customer_balances')
-      .select('name, phone, credit_balance, next_due')
+      .select('name, phone, total_owed, next_due')
       .eq('customer_id', customerId)
       .maybeSingle()
     if (!owed) return json({ error: 'Customer not found' }, 404)
-    if (Number(owed.credit_balance) <= 0) return json({ error: 'This customer has no balance to remind about' }, 409)
+    if (Number(owed.total_owed) <= 0) return json({ error: 'This customer has no balance to remind about' }, 409)
     number = normalizeNumber(owed.phone)
-    message = templates.reminder(shop, String(owed.name).split(' ')[0], Number(owed.credit_balance), owed.next_due)
+    message = templates.reminder(shop, String(owed.name).split(' ')[0], Number(owed.total_owed), owed.next_due)
 
     const { count: reminded } = await admin
       .from('sms_log')

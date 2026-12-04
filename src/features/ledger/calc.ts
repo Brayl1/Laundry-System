@@ -22,6 +22,12 @@ export interface CustomerLedger extends CustomerRef {
   paid: number
   /** What the customer still owes. Negative means they overpaid. */
   balance: number
+  /** Unpaid balances of their orders (from order_balances). Set by fetchLedger. */
+  orderBalance?: number
+  /** How many of their orders still have a balance. */
+  openOrders?: number
+  /** Manual credit (old accounts) still owed. */
+  creditBalance?: number
   /** Earliest due date among charges that are not fully covered yet. */
   nextDue: string | null
   overdue: boolean

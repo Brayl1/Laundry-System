@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, MessageSquare, Plus, Search, Undo2, Wallet } from 'lucide-react'
+import { AlertTriangle, Banknote, MessageSquare, Plus, QrCode, Search, Undo2, Wallet } from 'lucide-react'
 import { formatDateTime, localDateKey, peso } from '@/lib/format'
+import type { OrderDetail, PaymentMethod } from '@/lib/types'
 import { cn } from '@/shared/cn'
 import { useLoad } from '@/shared/hooks/useLoad'
-import { Badge, Button, Card, ErrorNote, Input, Modal, PageHeader, PageLoader } from '@/shared/ui'
+import { Badge, Button, Card, ErrorNote, Input, Modal, PageHeader, PageLoader, StatusBadge } from '@/shared/ui'
 import { getShopName, reminderMessage, sendSms } from '@/features/notifications'
-import { searchCustomers } from '@/features/transaction/api'
+import { fetchCustomerBalance, searchCustomers } from '@/features/transaction/api'
 import { StatTile } from '@/features/reports/StatTile'
-import { addLedgerEntry, fetchLedger, fetchLedgerEntries, reverseLedgerEntry, type LedgerEntryWithReversal } from './api'
+import { addLedgerEntry, fetchLedger, fetchLedgerEntries, fetchUnpaidOrders, payCustomerBalance, reverseLedgerEntry, type LedgerEntryWithReversal } from './api'
 import { totalOutstanding, type CustomerLedger, type CustomerRef, type LedgerKind } from './calc'
 
 const integer = (n: number) => Math.round(n).toString()
@@ -51,7 +52,7 @@ export function LedgerPage() {
     <div>
       <PageHeader
         title="Credit Ledger"
-        subtitle="Utang tracker: running balances, partial payments and due dates"
+        subtitle="Utang tracker: unpaid orders and old credit, running balances, partial payments and due dates"
         actions={
           <Button variant="blue" icon={<Plus className="size-4" />} onClick={() => setEntryFor({ kind: 'charge', customerId: null })}>
             New entry
@@ -73,7 +74,7 @@ export function LedgerPage() {
       ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-            <StatTile index={0} label="Credit outstanding" value={totalOutstanding(ledgers)} format={peso} caption="credit ledger only; unpaid orders are on Reports" icon={<Wallet />} tone="bg-red-100 text-red-700" />
+            <StatTile index={0} label="Total owed" value={totalOutstanding(ledgers)} format={peso} caption="unpaid orders plus credit" icon={<Wallet />} tone="bg-red-100 text-red-700" />
             <StatTile index={1} label="Customers with a balance" value={owing.length} format={integer} icon={<Wallet />} tone="bg-amber-100 text-amber-700" />
             <StatTile index={2} label="Overdue" value={ledgers.filter((l) => l.overdue).length} format={integer} icon={<AlertTriangle />} tone="bg-red-100 text-red-700" />
           </div>
@@ -84,7 +85,7 @@ export function LedgerPage() {
 
           {visible.length === 0 ? (
             <Card className="py-12 text-center text-sm text-slate-500">
-              {ledgers.length === 0 ? 'No open credit accounts. Use New entry for an old account that is not part of an order. Unpaid orders are collected from the orders list.' : 'Nobody matches your search.'}
+              {ledgers.length === 0 ? 'Nobody owes the shop anything. A returning customer who leaves with an unpaid balance shows up here automatically. Use New entry for an old account that is not an order.' : 'Nobody matches your search.'}
             </Card>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -107,8 +108,20 @@ export function LedgerPage() {
                         </button>
                         <p className="font-mono text-xs text-slate-500">{l.phone}</p>
                       </td>
-                      <td className={cn('px-4 py-3 font-medium tabular-nums', l.balance > 0 ? 'text-red-700' : 'text-green-700')}>
-                        {l.balance > 0 ? peso(l.balance) : l.balance < 0 ? `${peso(-l.balance)} credit` : 'Settled'}
+                      <td className="px-4 py-3">
+                        <p className={cn('font-medium tabular-nums', l.balance > 0 ? 'text-red-700' : 'text-green-700')}>
+                          {l.balance > 0 ? peso(l.balance) : l.balance < 0 ? `${peso(-l.balance)} credit` : 'Settled'}
+                        </p>
+                        {l.balance > 0 && (
+                          <p className="text-xs text-slate-500">
+                            {[
+                              (l.orderBalance ?? 0) > 0 && `${peso(l.orderBalance ?? 0)} in ${l.openOrders} unpaid order${l.openOrders === 1 ? '' : 's'}`,
+                              (l.creditBalance ?? 0) > 0 && `${peso(l.creditBalance ?? 0)} credit`,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {l.nextDue ? (
@@ -125,7 +138,7 @@ export function LedgerPage() {
                           <Button size="sm" variant="outline" onClick={() => setEntryFor({ kind: 'charge', customerId: l.id })}>
                             Charge
                           </Button>
-                          <Button size="sm" variant="success" onClick={() => setEntryFor({ kind: 'payment', customerId: l.id })}>
+                          <Button size="sm" variant="success" disabled={l.balance <= 0} onClick={() => setEntryFor({ kind: 'payment', customerId: l.id })}>
                             Payment
                           </Button>
                           <Button
@@ -153,8 +166,9 @@ export function LedgerPage() {
         target={entryFor}
         customers={ledger.data?.customers ?? []}
         onClose={() => setEntryFor(null)}
-        onSaved={() => {
+        onSaved={(message) => {
           setEntryFor(null)
+          if (message) setNotice({ tone: 'ok', text: message })
           void ledger.reload()
         }}
       />
@@ -167,7 +181,8 @@ interface EntryModalProps {
   target: EntryTarget | null
   customers: { id: string; name: string; phone: string }[]
   onClose: () => void
-  onSaved: () => void
+  /** Called after saving, with a sentence to show when a payment was spread over orders and credit. */
+  onSaved: (message?: string) => void
 }
 
 function EntryModal({ target, customers, onClose, onSaved }: EntryModalProps) {
@@ -201,18 +216,46 @@ function EntryForm({ target, customers, onClose, onSaved }: Omit<EntryModalProps
   const [amount, setAmount] = useState('')
   const [dueDate, setDueDate] = useState(localDateKey(new Date(Date.now() + 7 * 86_400_000)))
   const [note, setNote] = useState('')
+  const [method, setMethod] = useState<PaymentMethod>('cash')
+  const [reference, setReference] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // What the picked customer owes in all (unpaid orders + credit), so a payment can be checked before saving.
+  const [owed, setOwed] = useState<{ orders: number; credit: number; total: number } | null>(null)
+
+  useEffect(() => {
+    setOwed(null)
+    if (!customerId) return
+    let cancelled = false
+    fetchCustomerBalance(customerId)
+      .then((b) => !cancelled && setOwed({ orders: b.orderBalance, credit: b.creditBalance, total: b.totalOwed }))
+      .catch(() => !cancelled && setOwed(null))
+    return () => {
+      cancelled = true
+    }
+  }, [customerId])
 
   const value = Number(amount)
-  const valid = customerId !== '' && Number.isFinite(value) && value > 0
+  const tooMuch = kind === 'payment' && owed !== null && value > owed.total + 0.004
+  const valid = customerId !== '' && Number.isFinite(value) && value > 0 && !tooMuch
 
   async function save() {
     setSaving(true)
     setError(null)
     try {
-      await addLedgerEntry({ customerId, kind, amount: Math.round(value * 100) / 100, dueDate: dueDate || null, note })
-      onSaved()
+      const rounded = Math.round(value * 100) / 100
+      if (kind === 'payment') {
+        // One payment for everything they owe: oldest unpaid orders first, then the credit.
+        const result = await payCustomerBalance({ customerId, amount: rounded, method, referenceNo: reference, note })
+        const parts = [
+          ...result.orders.map((o) => `${peso(o.amount)} to ${o.code}`),
+          ...(result.credit > 0 ? [`${peso(result.credit)} to credit`] : []),
+        ]
+        onSaved(`Payment of ${peso(rounded)} from ${picked?.name ?? 'the customer'} saved: ${parts.join(', ')}.`)
+      } else {
+        await addLedgerEntry({ customerId, kind, amount: rounded, dueDate: dueDate || null, note })
+        onSaved()
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save the entry')
       setSaving(false)
@@ -268,7 +311,53 @@ function EntryForm({ target, customers, onClose, onSaved }: Omit<EntryModalProps
         )}
       </div>
 
+      {owed && owed.total > 0 && (
+        <div className="rounded-lg bg-slate-50 p-3 text-sm">
+          <div className="flex justify-between font-medium">
+            <span>Owes in all</span>
+            <span className="tabular-nums text-red-700">{peso(owed.total)}</span>
+          </div>
+          <p className="mt-0.5 text-xs text-slate-500">
+            {[owed.orders > 0 && `${peso(owed.orders)} unpaid orders`, owed.credit > 0 && `${peso(owed.credit)} credit`].filter(Boolean).join(' · ')}
+          </p>
+          {kind === 'payment' && (
+            <button type="button" onClick={() => setAmount(owed.total.toFixed(2))} className="mt-1.5 min-h-6 text-xs font-medium text-blue-700 hover:underline">
+              Pay it all ({peso(owed.total)})
+            </button>
+          )}
+        </div>
+      )}
+
       <Input label="Amount (PHP)" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      {tooMuch && <p className="-mt-2 text-xs text-red-700">That is more than they owe ({peso(owed?.total ?? 0)}).</p>}
+      {kind === 'payment' && (
+        <>
+          <div role="radiogroup" aria-label="Payment method" className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ['cash', 'Cash'],
+                ['qr', 'GCash / QR'],
+              ] as const
+            ).map(([m, label]) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={method === m}
+                onClick={() => setMethod(m)}
+                className={cn(
+                  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 text-sm font-medium',
+                  method === m ? 'border-blue-600 bg-blue-50 text-blue-800' : 'border-slate-200 text-slate-700 hover:border-slate-300',
+                )}
+              >
+                {m === 'cash' ? <Banknote className="size-4" aria-hidden /> : <QrCode className="size-4" aria-hidden />} {label}
+              </button>
+            ))}
+          </div>
+          {method === 'qr' && <Input label="GCash reference no. (optional)" maxLength={50} value={reference} onChange={(e) => setReference(e.target.value)} />}
+          <p className="text-xs text-slate-500">The payment goes to their oldest unpaid order first, then to their credit.</p>
+        </>
+      )}
       {kind === 'charge' && <Input label="Due date" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />}
       <Input label="Note (optional)" maxLength={200} placeholder="e.g. 2 comforters, will pay on payday" value={note} onChange={(e) => setNote(e.target.value)} />
       <ErrorNote message={error} />
@@ -290,7 +379,21 @@ function HistoryModal({ ledger, onClose, onChanged }: { ledger: CustomerLedger |
   // Only this customer's entries are loaded, when the history opens (issue #13).
   const [entries, setEntries] = useState<LedgerEntryWithReversal[] | null>(null)
   const [version, setVersion] = useState(0)
+  const [unpaid, setUnpaid] = useState<OrderDetail[] | null>(null)
   const customerId = ledger?.id ?? null
+
+  // Their unpaid orders, which count toward what they owe without being copied into the ledger.
+  useEffect(() => {
+    if (!customerId) return
+    let cancelled = false
+    setUnpaid(null)
+    fetchUnpaidOrders(customerId)
+      .then((rows) => !cancelled && setUnpaid(rows))
+      .catch((e: Error) => !cancelled && setError(e.message))
+    return () => {
+      cancelled = true
+    }
+  }, [customerId, version])
 
   useEffect(() => {
     if (!customerId) return
@@ -304,8 +407,6 @@ function HistoryModal({ ledger, onClose, onChanged }: { ledger: CustomerLedger |
     }
   }, [customerId, version])
 
-  const charged = (entries ?? []).filter((e) => e.kind === 'charge').reduce((s, e) => s + e.amount, 0)
-  const paid = (entries ?? []).filter((e) => e.kind === 'payment').reduce((s, e) => s + e.amount, 0)
 
   // A wrong entry is cancelled by a reversing entry; both stay in the ledger (issue #16).
   async function reverse(id: string) {
@@ -327,9 +428,9 @@ function HistoryModal({ ledger, onClose, onChanged }: { ledger: CustomerLedger |
         <div className="space-y-3">
           <dl className="grid grid-cols-3 gap-2 text-center text-sm">
             {[
-              ['Charged', peso(charged)],
-              ['Paid', peso(paid)],
-              ['Balance', peso(ledger.balance)],
+              ['Unpaid orders', peso(ledger.orderBalance ?? 0)],
+              ['Credit', peso(ledger.creditBalance ?? 0)],
+              ['Owes in all', peso(Math.max(ledger.balance, 0))],
             ].map(([label, value]) => (
               <div key={label} className="rounded-lg bg-slate-50 p-2">
                 <dt className="text-xs text-slate-500">{label}</dt>
@@ -338,6 +439,30 @@ function HistoryModal({ ledger, onClose, onChanged }: { ledger: CustomerLedger |
             ))}
           </dl>
           <ErrorNote message={error} />
+          {unpaid && unpaid.length > 0 && (
+            <section aria-labelledby="unpaid-heading">
+              <h3 id="unpaid-heading" className="mb-1.5 text-xs font-medium tracking-wide text-slate-600 uppercase">
+                Unpaid orders
+              </h3>
+              <ul className="space-y-1.5">
+                {unpaid.map((o) => (
+                  <li key={o.id} className="flex items-center gap-3 rounded-lg border border-red-100 bg-red-50/50 px-3 py-2 text-sm">
+                    <StatusBadge status={o.status} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-xs font-medium text-slate-900">{o.code}</p>
+                      <p className="text-xs text-slate-500">
+                        {formatDateTime(o.createdAt)}, paid {peso(o.amountPaid)} of {peso(o.total + o.storageCharge)}
+                      </p>
+                    </div>
+                    <span className="font-medium tabular-nums text-red-700">{peso(o.balance)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {(entries ?? []).length > 0 && (
+            <h3 className="text-xs font-medium tracking-wide text-slate-600 uppercase">Credit entries</h3>
+          )}
           {!entries && !error && <PageLoader />}
           <ul className="max-h-72 space-y-1.5 overflow-y-auto">
             {(entries ?? []).map((e) => (

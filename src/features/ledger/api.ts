@@ -1,4 +1,7 @@
 import { db } from '@/lib/untyped'
+import { supabase, unwrap } from '@/lib/supabase'
+import { mapOrderDetail } from '@/lib/orderDetail'
+import type { OrderDetail, PaymentMethod } from '@/lib/types'
 import { localDateKey } from '@/lib/format'
 import type { CustomerLedger, CustomerRef, LedgerEntry, LedgerKind } from './calc'
 
@@ -6,6 +9,9 @@ interface BalanceRow {
   customer_id: string
   name: string
   phone: string
+  order_balance: number | string
+  open_orders: number
+  total_owed: number | string
   credit_balance: number | string
   entry_count: number
   last_entry_at: string | null
@@ -25,25 +31,28 @@ interface EntryRow {
 
 export interface LedgerData {
   customers: CustomerRef[]
-  /** One row per customer with credit entries. Entries are loaded per customer with fetchLedgerEntries. */
+  /** One row per customer who owes money (unpaid orders or credit) or has credit entries. */
   ledgers: CustomerLedger[]
 }
 
 /**
- * The balances come from the customer_balances view (issues #4 and #13): the database adds up each customer's
- * credit, so the page never loads every entry. Unpaid orders are not in the ledger; they are paid from Orders.
+ * The balances come from the customer_balances view (issues #4 and #13). A returning customer who leaves with an
+ * unpaid or part-paid order shows up here automatically: the view adds their unpaid order balances to their manual
+ * credit. Nothing is copied into ledger_entries, so there is still one record of each debt.
  */
 export async function fetchLedger(): Promise<LedgerData> {
   const { data, error } = await db
     .from('customer_balances')
-    .select('customer_id, name, phone, credit_balance, entry_count, last_entry_at, next_due')
-    .gt('entry_count', 0)
-    .order('credit_balance', { ascending: false })
+    .select('customer_id, name, phone, order_balance, open_orders, credit_balance, total_owed, entry_count, last_entry_at, next_due')
+    .or('entry_count.gt.0,total_owed.gt.0')
+    .order('total_owed', { ascending: false })
     .order('name')
   if (error) throw new Error(error.message)
   const today = localDateKey(new Date())
   const ledgers = ((data ?? []) as BalanceRow[]).map((r): CustomerLedger => {
-    const balance = Number(r.credit_balance)
+    const credit = Number(r.credit_balance)
+    // What they owe in all: unpaid orders plus credit. A credit overpayment still shows as a negative balance.
+    const balance = Number(r.total_owed) > 0 ? Number(r.total_owed) : credit
     return {
       id: r.customer_id,
       name: r.name,
@@ -52,7 +61,10 @@ export async function fetchLedger(): Promise<LedgerData> {
       paid: 0,
       balance,
       nextDue: r.next_due,
-      overdue: balance > 0 && r.next_due !== null && r.next_due < today,
+      overdue: credit > 0 && r.next_due !== null && r.next_due < today,
+      orderBalance: Number(r.order_balance),
+      openOrders: r.open_orders,
+      creditBalance: credit,
       lastActivity: r.last_entry_at,
       entries: [],
     }
@@ -112,4 +124,40 @@ export async function addLedgerEntry(entry: NewEntry): Promise<void> {
 export async function reverseLedgerEntry(id: string, note: string): Promise<void> {
   const { error } = await db.rpc('reverse_ledger_entry', { p_entry_id: id, p_note: note.trim() || null })
   if (error) throw new Error(error.message)
+}
+
+/** Orders of one customer that still have a balance, oldest first. Shown in their ledger history. */
+export async function fetchUnpaidOrders(customerId: string): Promise<OrderDetail[]> {
+  const rows = unwrap(await supabase.from('order_details').select('*').eq('customer_id', customerId).order('created_at'))
+  return rows.map(mapOrderDetail).filter((o) => o.balance > 0)
+}
+
+export interface CustomerPaymentResult {
+  /** Orders that received part of the payment, oldest first. */
+  orders: { code: string; amount: number }[]
+  /** What went to the manual credit after the orders were paid. */
+  credit: number
+}
+
+/**
+ * One payment from a customer for everything they owe. The database pays their oldest unpaid orders first
+ * and puts anything left on their manual credit, so orders, ledger and reports stay in step.
+ */
+export async function payCustomerBalance(p: {
+  customerId: string
+  amount: number
+  method: PaymentMethod
+  referenceNo: string
+  note: string
+}): Promise<CustomerPaymentResult> {
+  const { data, error } = await db.rpc('pay_customer_balance', {
+    p_customer_id: p.customerId,
+    p_amount: Math.round(p.amount * 100) / 100,
+    p_method: p.method,
+    p_reference: p.method === 'qr' ? p.referenceNo.trim() || null : null,
+    p_note: p.note.trim() || null,
+  })
+  if (error) throw new Error(error.message)
+  const r = data as { orders: { code: string; amount: number | string }[]; credit: number | string }
+  return { orders: r.orders.map((o) => ({ code: o.code, amount: Number(o.amount) })), credit: Number(r.credit) }
 }
