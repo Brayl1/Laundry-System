@@ -145,14 +145,14 @@ isOneToOne: false
                   ]
                 },"settings": {
                   Row: {
-                    "address": string,"app_name": string,"app_tagline": string,"brand_color": string,"id": number,"logo_path": string | null,"phone": string,"price_per_kg": number,"receipt_footer": string,"shop_name": string,"shop_subtitle": string,"updated_at": string
+                    "address": string,"app_name": string,"app_tagline": string,"brand_color": string,"id": number,"ledger_interest_pct": number,"logo_path": string | null,"phone": string,"price_per_kg": number,"receipt_footer": string,"shop_name": string,"shop_subtitle": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string,"app_name"?: string,"app_tagline"?: string,"brand_color"?: string,"id"?: number,"logo_path"?: string | null,"phone"?: string,"price_per_kg"?: number,"receipt_footer"?: string,"shop_name"?: string,"shop_subtitle"?: string,"updated_at"?: string
+                    "address"?: string,"app_name"?: string,"app_tagline"?: string,"brand_color"?: string,"id"?: number,"ledger_interest_pct"?: number,"logo_path"?: string | null,"phone"?: string,"price_per_kg"?: number,"receipt_footer"?: string,"shop_name"?: string,"shop_subtitle"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string,"app_name"?: string,"app_tagline"?: string,"brand_color"?: string,"id"?: number,"logo_path"?: string | null,"phone"?: string,"price_per_kg"?: number,"receipt_footer"?: string,"shop_name"?: string,"shop_subtitle"?: string,"updated_at"?: string
+                    "address"?: string,"app_name"?: string,"app_tagline"?: string,"brand_color"?: string,"id"?: number,"ledger_interest_pct"?: number,"logo_path"?: string | null,"phone"?: string,"price_per_kg"?: number,"receipt_footer"?: string,"shop_name"?: string,"shop_subtitle"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     

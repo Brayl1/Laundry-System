@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Banknote, MessageSquare, Plus, QrCode, Search, Undo2, Wallet } from 'lucide-react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { AlertTriangle, Banknote, MessageSquare, Pencil, Percent, Plus, QrCode, Search, Undo2, Wallet } from 'lucide-react'
 import { formatDateTime, localDateKey, peso } from '@/lib/format'
 import type { OrderDetail, PaymentMethod } from '@/lib/types'
 import { cn } from '@/shared/cn'
@@ -10,10 +10,32 @@ import { fetchCustomerBalance, searchCustomers } from '@/features/transaction/ap
 import { StatTile } from '@/features/reports/StatTile'
 import { subscribeToOrders } from '@/features/orders'
 import { QrPicker } from '@/features/payments/QrPicker'
-import { addLedgerEntry, fetchLedger, fetchLedgerEntries, fetchUnpaidOrders, payCustomerBalance, reverseLedgerEntry, type LedgerEntryWithReversal } from './api'
+import {
+  accrueInterest,
+  addLedgerEntry,
+  fetchInterestRate,
+  fetchLedger,
+  fetchLedgerEntries,
+  fetchUnpaidOrders,
+  payCustomerBalance,
+  reverseLedgerEntry,
+  setInterestRate,
+  type LedgerEntryWithReversal,
+} from './api'
 import { totalOutstanding, type CustomerLedger, type CustomerRef, type LedgerKind } from './calc'
 
 const integer = (n: number) => Math.round(n).toString()
+
+/** Adds any interest due today before reading balances, so they are always current. */
+async function loadLedger() {
+  await accrueInterest().catch(() => {
+    // Interest not set up yet, or offline: still show the ledger.
+  })
+  return fetchLedger()
+}
+
+/** "1.5" not "1.500". */
+const pctLabel = (n: number) => `${Number(n.toFixed(3))}%`
 
 interface EntryTarget {
   kind: LedgerKind
@@ -21,7 +43,9 @@ interface EntryTarget {
 }
 
 export function LedgerPage() {
-  const ledger = useLoad(fetchLedger)
+  const ledger = useLoad(loadLedger)
+  const interest = useLoad(fetchInterestRate)
+  const [editingInterest, setEditingInterest] = useState(false)
   const reloadLedger = ledger.reload
   // Orders handed over unpaid, and payments made anywhere in the app, show up here without a refresh.
   useEffect(() => subscribeToOrders(() => void reloadLedger()), [reloadLedger])
@@ -83,6 +107,29 @@ export function LedgerPage() {
             <StatTile index={1} label="Customers with a balance" value={owing.length} format={integer} icon={<Wallet />} tone="bg-amber-100 text-amber-700" />
             <StatTile index={2} label="Overdue" value={ledgers.filter((l) => l.overdue).length} format={integer} icon={<AlertTriangle />} tone="bg-red-100 text-red-700" />
           </div>
+
+          <Card className="p-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-700">
+                <Percent className="size-5" aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-slate-900">
+                  Daily interest:{' '}
+                  {interest.data === undefined || interest.data === null ? '…' : interest.data > 0 ? `${pctLabel(interest.data)} per day` : 'Off'}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {interest.data && interest.data > 0
+                    ? `Added every day to everything a customer owes. ${peso(1000)} owed adds ${peso(Math.round(1000 * interest.data) / 100)} today, and tomorrow's interest counts today's too.`
+                    : 'Turn it on to add a percentage to unpaid balances every day.'}
+                </p>
+              </div>
+              <Button variant="outline" size="sm" icon={<Pencil className="size-3.5" />} onClick={() => setEditingInterest(true)} disabled={interest.data === undefined || interest.data === null}>
+                Edit
+              </Button>
+            </div>
+            <ErrorNote message={interest.error} />
+          </Card>
 
           <Card className="p-4">
             <Input icon={<Search />} placeholder="Search by name or phone…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search ledger" />
@@ -166,6 +213,18 @@ export function LedgerPage() {
           )}
         </div>
       )}
+
+      <InterestModal
+        open={editingInterest}
+        current={interest.data ?? 0}
+        onClose={() => setEditingInterest(false)}
+        onSaved={async (pct) => {
+          setEditingInterest(false)
+          await interest.reload()
+          await ledger.reload()
+          setNotice({ tone: 'ok', text: pct > 0 ? `Daily interest set to ${pctLabel(pct)}.` : 'Daily interest turned off.' })
+        }}
+      />
 
       <EntryModal
         target={entryFor}
@@ -478,7 +537,9 @@ function HistoryModal({ ledger, onClose, onChanged }: { ledger: CustomerLedger |
           <ul className="max-h-72 space-y-1.5 overflow-y-auto">
             {(entries ?? []).map((e) => (
               <li key={e.id} className="flex items-center gap-3 rounded-lg border border-slate-100 px-3 py-2 text-sm">
-                <Badge tone={e.kind === 'payment' ? 'green' : 'yellow'}>{e.kind === 'payment' ? 'Payment' : 'Charge'}</Badge>
+                <Badge tone={e.kind === 'payment' ? 'green' : e.interestFor ? 'red' : 'yellow'}>
+                  {e.kind === 'payment' ? 'Payment' : e.interestFor ? 'Interest' : 'Charge'}
+                </Badge>
                 <div className="min-w-0 flex-1">
                   <p className={cn('font-medium tabular-nums', e.reversed && 'text-slate-500 line-through')}>
                     {peso(e.amount)}
@@ -507,6 +568,65 @@ function HistoryModal({ ledger, onClose, onChanged }: { ledger: CustomerLedger |
           </ul>
         </div>
       )}
+    </Modal>
+  )
+}
+
+function InterestModal({ open, current, onClose, onSaved }: { open: boolean; current: number; onClose: () => void; onSaved: (pct: number) => void }) {
+  const [value, setValue] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    setValue(String(Number(current.toFixed(3))))
+    setError(null)
+  }, [open, current])
+
+  const pct = Number(value)
+  const valid = value.trim() !== '' && Number.isFinite(pct) && pct >= 0 && pct <= 100
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!valid) return
+    setSaving(true)
+    setError(null)
+    try {
+      await setInterestRate(pct)
+      onSaved(pct)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Save failed')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal open={open} onClose={onClose} title="Daily interest">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input
+          label="Interest per day (%)"
+          inputMode="decimal"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          error={valid || value === '' ? undefined : 'Enter 0 to 100'}
+          autoFocus
+        />
+        <p className="text-xs text-slate-500">
+          {valid && pct > 0
+            ? `Each day, ${pctLabel(pct)} of what a customer owes is added as an interest charge. A ${peso(1000)} balance grows to about ${peso(Math.round(1000 * Math.pow(1 + pct / 100, 30) * 100) / 100)} after 30 days unpaid.`
+            : 'Set 0 to turn interest off. Interest already added stays; reverse an entry in the customer history to undo it.'}
+        </p>
+        <ErrorNote message={error} />
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="outline" onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={saving} disabled={!valid}>
+            Save
+          </Button>
+        </div>
+      </form>
     </Modal>
   )
 }

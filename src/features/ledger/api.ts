@@ -27,6 +27,7 @@ interface EntryRow {
   note: string | null
   created_at: string
   reverses_id: string | null
+  interest_for: string | null
 }
 
 export interface LedgerData {
@@ -77,6 +78,8 @@ export interface LedgerEntryWithReversal extends LedgerEntry {
   reversesId: string | null
   /** True when a later entry cancels this one. */
   reversed: boolean
+  /** Set on the automatic daily interest charges: the day it is for. */
+  interestFor: string | null
 }
 
 /** Every entry of one customer, newest first. Loaded only when their history is opened. */
@@ -95,6 +98,7 @@ export async function fetchLedgerEntries(customerId: string): Promise<LedgerEntr
     createdAt: r.created_at,
     reversesId: r.reverses_id,
     reversed: reversedIds.has(r.id),
+    interestFor: r.interest_for ?? null,
   }))
 }
 
@@ -162,4 +166,31 @@ export async function payCustomerBalance(p: {
   if (error) throw new Error(error.message)
   const r = data as { orders: { code: string; amount: number | string }[]; credit: number | string }
   return { orders: r.orders.map((o) => ({ code: o.code, amount: Number(o.amount) })), credit: Number(r.credit) }
+}
+
+/** Daily interest on what customers owe, as a percentage (0 = off). */
+export async function fetchInterestRate(): Promise<number> {
+  const { data, error } = await db.from('settings').select('ledger_interest_pct').eq('id', 1).single()
+  if (error) throw new Error(error.message)
+  return Number((data as { ledger_interest_pct: number | string }).ledger_interest_pct ?? 0)
+}
+
+export async function setInterestRate(pct: number): Promise<void> {
+  const { error } = await db
+    .from('settings')
+    .update({ ledger_interest_pct: Math.round(pct * 1000) / 1000, updated_at: new Date().toISOString() })
+    .eq('id', 1)
+    .select('id')
+    .single()
+  if (error) throw new Error(error.message)
+}
+
+/**
+ * Adds today's interest charges if they are not there yet. The database also does this every night;
+ * calling it on page load covers a missed night. Charging twice on one day is impossible.
+ */
+export async function accrueInterest(): Promise<number> {
+  const { data, error } = await db.rpc('accrue_ledger_interest')
+  if (error) throw new Error(error.message)
+  return Number(data ?? 0)
 }
