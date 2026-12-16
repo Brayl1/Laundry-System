@@ -3,6 +3,7 @@ import { ClipboardList, DollarSign, ShoppingBag, WashingMachine } from 'lucide-r
 import { customerTypeLabel, formatDateTime, peso, serviceTypeLabel } from '@/lib/format'
 import { Badge, Card, ErrorNote, PageHeader, PageLoader, StatusBadge } from '@/shared/ui'
 import { InventoryAlerts } from '@/features/inventory'
+import { PaymentCell, useOrderPayments } from '@/features/orders'
 import { DailyChart, StatTile } from '@/features/reports'
 import { machineStatusMeta } from '@/features/settings'
 import { useOverview } from './useOverview'
@@ -11,6 +12,7 @@ const integer = (n: number) => Math.round(n).toString()
 
 export function OverviewPage() {
   const { overview, error } = useOverview()
+  const payments = useOrderPayments(overview?.recent ?? [])
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 
   return (
@@ -69,10 +71,10 @@ export function OverviewPage() {
               <p className="px-6 pb-6 text-sm text-slate-500">No orders yet.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[34rem] text-left text-sm">
+                <table className="stack-table w-full text-left text-sm md:min-w-[40rem]">
                   <thead className="border-y border-slate-200 text-xs text-slate-600">
                     <tr>
-                      {['Order ID', 'Date/Time', 'Customer', 'Service', 'Amount', 'Status'].map((c) => (
+                      {['Order ID', 'Date/Time', 'Customer', 'Service', 'Amount', 'Payment', 'Status'].map((c) => (
                         <th key={c} scope="col" className="px-4 py-2.5 font-medium">
                           {c}
                         </th>
@@ -86,7 +88,10 @@ export function OverviewPage() {
                         <td className="px-4 py-2.5 whitespace-nowrap">{formatDateTime(o.createdAt)}</td>
                         <td className="px-4 py-2.5">{o.customerName ?? customerTypeLabel[o.customerType]}</td>
                         <td className="px-4 py-2.5 whitespace-nowrap">{serviceTypeLabel[o.serviceType]}</td>
-                        <td className="px-4 py-2.5 whitespace-nowrap tabular-nums">{peso(o.total)}</td>
+                        <td className="px-4 py-2.5 whitespace-nowrap tabular-nums">{peso(o.total + o.storageCharge)}</td>
+                        <td className="px-4 py-2.5">
+                          <PaymentCell order={o} payments={payments.get(o.id)} />
+                        </td>
                         <td className="px-4 py-2.5">
                           <StatusBadge status={o.status} />
                         </td>

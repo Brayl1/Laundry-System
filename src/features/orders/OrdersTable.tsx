@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { Printer } from 'lucide-react'
 import type { OrderDetail, OrderStatus } from '@/lib/types'
-import { customerTypeLabel, formatDateTime, paidStatusLabel, paymentLabel, peso, serviceTypeLabel } from '@/lib/format'
+import { customerTypeLabel, formatDateTime, peso, serviceTypeLabel } from '@/lib/format'
 import { Button, CustomerCell } from '@/shared/ui'
+import { PaymentCell, useOrderPayments } from './PaymentCell'
 import { StatusSelect } from './StatusSelect'
 
 const columns = ['Order ID', 'Date/Time', 'Customer', 'Service', 'Weight', 'Payment', 'Amount', 'Machine', 'Cashier', 'Status', 'Actions']
@@ -17,6 +18,7 @@ interface OrdersTableProps {
 }
 
 export function OrdersTable({ orders, onStatusChange, onPrint, onPay, onOpen }: OrdersTableProps) {
+  const payments = useOrderPayments(orders)
   return (
     <>
     {/* Phones: one card per order instead of a wide table. */}
@@ -41,11 +43,13 @@ export function OrdersTable({ orders, onStatusChange, onPrint, onPay, onOpen }: 
             <CustomerCell name={o.customerName} phone={o.customerPhone} fallback={customerTypeLabel[o.customerType]} />
           </div>
           <p className="mt-2 text-xs text-slate-600">
-            {serviceTypeLabel[o.serviceType]} · {o.weightKg} kg · {paymentLabel(o.paymentMethod)}
+            {serviceTypeLabel[o.serviceType]} · {o.weightKg} kg
             {o.machineLabel ? ` · ${o.machineLabel}` : ''}
             {o.cashierName ? ` · ${o.cashierName}` : ''}
           </p>
-          {o.balance > 0 && <p className="mt-1 text-xs font-medium text-red-700">{paidStatusLabel(o)}, owes {peso(o.balance)}</p>}
+          <div className="mt-2">
+            <PaymentCell order={o} payments={payments.get(o.id)} />
+          </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <StatusSelect value={o.status} orderCode={o.code} onChange={(st) => onStatusChange(o.id, st)} />
             <Button variant="ghost" size="sm" icon={<Printer className="size-3.5" />} onClick={() => onPrint(o)}>
@@ -99,8 +103,7 @@ export function OrdersTable({ orders, onStatusChange, onPrint, onPay, onOpen }: 
                 <td className="px-4 py-3 whitespace-nowrap">{serviceTypeLabel[o.serviceType]}</td>
                 <td className="px-4 py-3 whitespace-nowrap">{o.weightKg} kg</td>
                 <td className="px-4 py-3 whitespace-nowrap">
-                  {paymentLabel(o.paymentMethod)}
-                  {o.balance > 0 && <p className="text-xs font-medium text-red-700">{paidStatusLabel(o)}, owes {peso(o.balance)}</p>}
+                  <PaymentCell order={o} payments={payments.get(o.id)} />
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap">{peso(o.total)}</td>
                 <td className="px-4 py-3 whitespace-nowrap">{o.machineLabel ?? '–'}</td>
