@@ -1,6 +1,17 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Check, RotateCcw } from 'lucide-react'
-import { COLOR_PRESETS, DEFAULT_BRANDING, HEX_COLOR, useBranding, type Branding } from '@/shared/branding'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { Check, ImageUp, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  checkLogo,
+  COLOR_PRESETS,
+  DEFAULT_BRANDING,
+  HEX_COLOR,
+  logoPathFromUrl,
+  logoUrl as logoUrlFor,
+  removeLogo,
+  uploadLogo,
+  useBranding,
+  type Branding,
+} from '@/shared/branding'
 import { cn } from '@/shared/cn'
 import { BrandMark } from '@/shared/layout/BrandMark'
 import { Button, Card, ErrorNote, FadeIn, Input, PageHeader } from '@/shared/ui'
@@ -16,7 +27,12 @@ export function BrandingPage() {
     appName: branding.appName,
     tagline: branding.tagline,
     color: branding.color,
+    logoUrl: branding.logoUrl,
   }))
+  /** A new PNG picked but not saved yet; `values.logoUrl` holds its preview URL meanwhile. */
+  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [logoError, setLogoError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
   const [hexText, setHexText] = useState(branding.color)
   const { saving, saved, error, run } = useSaveState()
 
@@ -25,6 +41,29 @@ export function BrandingPage() {
     previewColor(values.color)
   }, [values.color, previewColor])
   useEffect(() => () => previewColor(null), [previewColor])
+
+  // Free the preview of a picked file when it is replaced or the page closes.
+  const previewUrl = logoFile ? values.logoUrl : null
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl)
+  }, [previewUrl])
+
+  async function handleLogoPick(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const problem = await checkLogo(file)
+    setLogoError(problem)
+    if (problem) return
+    setLogoFile(file)
+    setValues((v) => ({ ...v, logoUrl: URL.createObjectURL(file) }))
+  }
+
+  function clearLogo() {
+    setLogoFile(null)
+    setLogoError(null)
+    setValues((v) => ({ ...v, logoUrl: null }))
+  }
 
   function pickColor(color: string) {
     setValues((v) => ({ ...v, color: color.toLowerCase() }))
@@ -39,16 +78,39 @@ export function BrandingPage() {
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    const next: Branding = { appName: values.appName.trim(), tagline: values.tagline.trim(), color: values.color }
+    const oldPath = logoPathFromUrl(branding.logoUrl)
+    const logoChanged = logoFile !== null || (values.logoUrl === null && oldPath !== null)
     run(async () => {
-      await updateSettings({ app_name: next.appName, app_tagline: next.tagline, brand_color: next.color })
+      const newPath = logoFile ? await uploadLogo(logoFile) : null
+      try {
+        await updateSettings({
+          app_name: values.appName.trim(),
+          app_tagline: values.tagline.trim(),
+          brand_color: values.color,
+          ...(logoChanged ? { logo_path: newPath } : {}),
+        })
+      } catch (err) {
+        if (newPath) await removeLogo(newPath)
+        throw err
+      }
+      if (logoChanged && oldPath) await removeLogo(oldPath)
+      const next: Branding = {
+        appName: values.appName.trim(),
+        tagline: values.tagline.trim(),
+        color: values.color,
+        logoUrl: logoChanged ? (newPath ? logoUrlFor(newPath) : null) : branding.logoUrl,
+      }
       setBranding(next)
+      setLogoFile(null)
+      setValues(next)
     })
   }
 
   function resetDefaults() {
     setValues(DEFAULT_BRANDING)
     setHexText(DEFAULT_BRANDING.color)
+    setLogoFile(null)
+    setLogoError(null)
   }
 
   return (
@@ -73,6 +135,29 @@ export function BrandingPage() {
                 placeholder={DEFAULT_BRANDING.tagline}
                 onChange={(e) => setValues((v) => ({ ...v, tagline: e.target.value }))}
               />
+            </div>
+          </Card>
+
+          <Card title="Logo">
+            <div className="flex flex-wrap items-center gap-4">
+              <BrandMark size="lg" logoUrl={values.logoUrl} />
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" icon={<ImageUp className="size-3.5" />} onClick={() => fileInput.current?.click()}>
+                    {values.logoUrl ? 'Replace logo' : 'Upload logo'}
+                  </Button>
+                  {values.logoUrl && (
+                    <Button type="button" variant="outline" icon={<Trash2 className="size-3.5" />} onClick={clearLogo}>
+                      Remove
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500">PNG only, up to 1 MB. A square logo with a transparent background looks best.</p>
+                <input ref={fileInput} type="file" accept="image/png,.png" className="hidden" onChange={handleLogoPick} />
+              </div>
+            </div>
+            <div className="mt-3">
+              <ErrorNote message={logoError} />
             </div>
           </Card>
 
@@ -127,7 +212,7 @@ export function BrandingPage() {
           <Card title="Preview">
             <div className="flex flex-wrap items-center gap-6">
               <div className="flex items-center gap-3">
-                <BrandMark />
+                <BrandMark logoUrl={values.logoUrl} />
                 <div className="leading-tight">
                   <p className="font-medium text-slate-900">{values.appName.trim() || DEFAULT_BRANDING.appName}</p>
                   <p className="text-xs text-slate-500">{values.tagline.trim() || '—'}</p>

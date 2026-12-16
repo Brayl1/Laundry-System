@@ -3,12 +3,15 @@ export interface Branding {
   tagline: string
   /** Main color as #rrggbb. */
   color: string
+  /** Public URL of the uploaded PNG logo; null shows the default droplet icon. */
+  logoUrl: string | null
 }
 
 export const DEFAULT_BRANDING: Branding = {
   appName: 'Laundry System',
   tagline: 'Laundry shop management',
   color: '#2563eb',
+  logoUrl: null,
 }
 
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i

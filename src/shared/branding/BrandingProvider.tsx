@@ -24,6 +24,18 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     applyBrandColor(preview ?? branding.color)
   }, [preview, branding.color])
 
+  // Browser tab icon follows the logo.
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+    if (!link) return
+    link.type = 'image/png'
+    if (branding.logoUrl) link.href = branding.logoUrl
+    else {
+      link.type = 'image/svg+xml'
+      link.href = '/favicon.svg'
+    }
+  }, [branding.logoUrl])
+
   // Layout effect: runs before pages that set their own title (like the admin panel), so theirs wins.
   useLayoutEffect(() => {
     document.title = branding.appName

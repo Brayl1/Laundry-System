@@ -43,7 +43,7 @@ Every change goes through an issue and a pull request. See `.github/pull_request
 - Payment QR: add the shop's QR codes with a name and picture, rename, replace the picture, turn off or remove
 - Staff accounts: add, change role, deactivate, reset password
 - Pricing and add-ons, machines, inventory with low-stock alerts, shelves, shop info
-- Branding: change the web name (default "Laundry System"), tagline and main color from the admin panel
+- Branding: change the web name (default "Laundry System"), tagline, main color and PNG logo from the admin panel
 - Audit log of changes
 
 **Public**
@@ -128,6 +128,7 @@ The schema lives in `supabase/migrations`, applied in filename order:
 | `20261106000000_ledger_shows_orders.sql` | One payment in the Credit Ledger settles a customer's unpaid orders (oldest first), then their credit |
 | `20261107000000_payment_qr.sql` | Payment QR codes set up by the admin (name, picture, on or off); each QR payment records which code it went to |
 | `20261216000000_branding.sql` | Web name, tagline and brand color in settings; `get_branding()` lets the login page read them before sign-in |
+| `20261216100000_branding_logo.sql` | PNG logo for branding: public `branding` bucket (PNG only, 1 MB), admin-only upload and remove |
 
 **Hosted project:** link it once, then push the migrations.
 
