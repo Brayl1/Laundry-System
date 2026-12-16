@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { db } from '@/lib/untyped'
 import { formatDateTime } from '@/lib/format'
+import { useBranding } from '@/shared/branding'
 import { cn } from '@/shared/cn'
 import { PageLoader } from '@/shared/ui'
 
@@ -36,6 +37,7 @@ export function TrackPage() {
   const { code = '' } = useParams()
   const [order, setOrder] = useState<Tracked | null | undefined>(undefined)
   const [error, setError] = useState<string | null>(null)
+  const { appName } = useBranding()
 
   useEffect(() => {
     let cancelled = false
@@ -55,6 +57,7 @@ export function TrackPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
+      <p className="text-sm font-medium text-blue-600">{appName}</p>
       <h1 className="text-2xl font-semibold text-slate-900">Track your laundry</h1>
       <p className="mt-1 font-mono text-sm text-slate-500">{code}</p>
 

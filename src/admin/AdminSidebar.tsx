@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { LogOut, ShoppingCart } from 'lucide-react'
 import type { Profile } from '@/lib/types'
 import { cn } from '@/shared/cn'
+import { useBranding } from '@/shared/branding'
 import { BrandMark } from '@/shared/layout/BrandMark'
 import { PaletteButton } from '@/shared/ui'
 import { navSections } from './nav'
@@ -12,12 +13,13 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ profile, onLogout }: AdminSidebarProps) {
+  const { appName } = useBranding()
   return (
     <div className="flex h-full flex-col bg-slate-900 text-slate-300">
       <Link to="/admin" className="flex items-center gap-3 px-5 py-5">
         <BrandMark tone="dark" />
-        <div className="leading-tight">
-          <p className="font-medium text-white">Laundry POS</p>
+        <div className="min-w-0 leading-tight">
+          <p className="truncate font-medium text-white">{appName}</p>
           <p className="text-xs text-slate-400">Admin Panel</p>
         </div>
       </Link>

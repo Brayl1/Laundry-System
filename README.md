@@ -1,4 +1,4 @@
-## Suds & Stats
+## Laundry System
 
 A web-based operations, inventory and order tracking system for **Triple V Laundry Hub**, Camaman-an, Cagayan de Oro
 City. Made in partial fulfillment of the requirements for Fundamentals of Database Systems, Department of Computer
@@ -43,6 +43,7 @@ Every change goes through an issue and a pull request. See `.github/pull_request
 - Payment QR: add the shop's QR codes with a name and picture, rename, replace the picture, turn off or remove
 - Staff accounts: add, change role, deactivate, reset password
 - Pricing and add-ons, machines, inventory with low-stock alerts, shelves, shop info
+- Branding: change the web name (default "Laundry System"), tagline and main color from the admin panel
 - Audit log of changes
 
 **Public**
@@ -126,6 +127,7 @@ The schema lives in `supabase/migrations`, applied in filename order:
 | `20261105000000_issue_fixes.sql` | Fixes for issues #3 to #16: unpaid and part-paid orders, customer balances, stock only through movements, sign-up and read-policy fixes, wider and append-only audit log, report function, soft deletes and ledger reversals |
 | `20261106000000_ledger_shows_orders.sql` | One payment in the Credit Ledger settles a customer's unpaid orders (oldest first), then their credit |
 | `20261107000000_payment_qr.sql` | Payment QR codes set up by the admin (name, picture, on or off); each QR payment records which code it went to |
+| `20261216000000_branding.sql` | Web name, tagline and brand color in settings; `get_branding()` lets the login page read them before sign-in |
 
 **Hosted project:** link it once, then push the migrations.
 
@@ -211,7 +213,7 @@ links.
 
 ### Alignment with the paper
 
-Checked against *Suds & Stats* (final paper, December 2026). Order tracking, payments and balances, storage charge,
+Checked against the final paper (December 2026). Order tracking, payments and balances, storage charge,
 machines, stock movements, reports, audit log and credit ledger follow the business rules. Still open:
 
 | Area | Paper | System now | To do |

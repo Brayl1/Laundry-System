@@ -1,6 +1,7 @@
 export { PricingPage } from './PricingPage'
 export { MachinesPage } from './MachinesPage'
 export { ShopInfoPage } from './ShopInfoPage'
+export { BrandingPage } from './BrandingPage'
 export { machineStatusMeta } from './MachinesManager'
 export { fetchMachines } from './api'
 export { PaymentQrPage } from './PaymentQrPage'

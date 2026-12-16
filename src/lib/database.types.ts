@@ -145,14 +145,14 @@ isOneToOne: false
                   ]
                 },"settings": {
                   Row: {
-                    "address": string,"id": number,"phone": string,"price_per_kg": number,"receipt_footer": string,"shop_name": string,"shop_subtitle": string,"updated_at": string
+                    "address": string,"app_name": string,"app_tagline": string,"brand_color": string,"id": number,"phone": string,"price_per_kg": number,"receipt_footer": string,"shop_name": string,"shop_subtitle": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string,"id"?: number,"phone"?: string,"price_per_kg"?: number,"receipt_footer"?: string,"shop_name"?: string,"shop_subtitle"?: string,"updated_at"?: string
+                    "address"?: string,"app_name"?: string,"app_tagline"?: string,"brand_color"?: string,"id"?: number,"phone"?: string,"price_per_kg"?: number,"receipt_footer"?: string,"shop_name"?: string,"shop_subtitle"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "address"?: string,"id"?: number,"phone"?: string,"price_per_kg"?: number,"receipt_footer"?: string,"shop_name"?: string,"shop_subtitle"?: string,"updated_at"?: string
+                    "address"?: string,"app_name"?: string,"app_tagline"?: string,"brand_color"?: string,"id"?: number,"phone"?: string,"price_per_kg"?: number,"receipt_footer"?: string,"shop_name"?: string,"shop_subtitle"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -241,6 +241,9 @@ isOneToOne: false
                            },
 "is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"get_branding":
+{ Args: Record<PropertyKey, never>; Returns: { "app_name": string,"app_tagline": string,"brand_color": string }[]
                            }
           }
           Enums: {

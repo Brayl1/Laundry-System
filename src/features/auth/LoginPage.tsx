@@ -3,15 +3,15 @@ import { Link, Navigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { Lock, ShieldAlert, User } from 'lucide-react'
 import { Button, ErrorNote, Input } from '@/shared/ui'
+import { useBranding } from '@/shared/branding'
 import { BrandMark } from '@/shared/layout/BrandMark'
 import { homePath } from './paths'
 import { useAuth } from './useAuth'
 
 type Audience = 'staff' | 'admin'
 
-const copy: Record<Audience, { title: string; subtitle: string; demo: [string, string]; switchTo: string; switchLabel: string }> = {
+const copy: Record<Audience, { title?: string; subtitle: string; demo: [string, string]; switchTo: string; switchLabel: string }> = {
   staff: {
-    title: 'Laundry POS',
     subtitle: 'Sign in to continue',
     demo: ['cashier2', 'pass123'],
     switchTo: '/admin/login',
@@ -35,6 +35,7 @@ export function LoginPage({ audience = 'staff' }: { audience?: Audience }) {
   const [submitting, setSubmitting] = useState(false)
   const isAdminLogin = audience === 'admin'
   const text = copy[audience]
+  const { appName, tagline } = useBranding()
 
   // Signed in with the right access: go straight to your own side of the app.
   if (profile && (!isAdminLogin || profile.role === 'admin')) {
@@ -70,8 +71,9 @@ export function LoginPage({ audience = 'staff' }: { audience?: Audience }) {
           >
             <BrandMark size="lg" tone={isAdminLogin ? 'dark' : 'blue'} />
           </motion.div>
-          <h1 className="mt-4 text-2xl font-medium">{text.title}</h1>
-          <p className="text-sm text-slate-500">{text.subtitle}</p>
+          <h1 className="mt-4 text-2xl font-medium">{text.title ?? appName}</h1>
+          {!isAdminLogin && tagline && <p className="text-sm text-slate-600">{tagline}</p>}
+          <p className="text-sm text-slate-500">{isAdminLogin ? `${appName} · ${text.subtitle}` : text.subtitle}</p>
         </div>
 
         {profile ? (

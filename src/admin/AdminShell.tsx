@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Menu, X } from 'lucide-react'
 import { useAuth } from '@/features/auth'
+import { useBranding } from '@/shared/branding'
 import { BrandMark } from '@/shared/layout/BrandMark'
 import { CommandPalette, type PaletteCommand } from '@/shared/ui'
 import { AdminSidebar } from './AdminSidebar'
@@ -13,6 +14,7 @@ export function AdminShell() {
   const { profile, signOut } = useAuth()
   const location = useLocation()
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const { appName } = useBranding()
 
   // Close the drawer after navigating.
   useEffect(() => {
@@ -20,12 +22,11 @@ export function AdminShell() {
   }, [location.pathname])
 
   useEffect(() => {
-    const previous = document.title
-    document.title = 'Admin · Laundry POS'
+    document.title = `Admin · ${appName}`
     return () => {
-      document.title = previous
+      document.title = appName
     }
-  }, [])
+  }, [appName])
 
   useEffect(() => {
     if (!drawerOpen) return
