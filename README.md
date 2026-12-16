@@ -130,6 +130,8 @@ The schema lives in `supabase/migrations`, applied in filename order:
 | `20261216000000_branding.sql` | Web name, tagline and brand color in settings; `get_branding()` lets the login page read them before sign-in |
 | `20261216100000_branding_logo.sql` | PNG logo for branding: public `branding` bucket (PNG only, 1 MB), admin-only upload and remove |
 | `20261216200000_admin_crud.sql` | Admin edits and deletes customers (only ones with no history), renames and deletes staff (only accounts with no history) |
+| `20261216300000_ledger_interest.sql` | Daily interest on the Credit Ledger: admin-set rate, one interest charge per customer per day (pg_cron at 00:05 Manila), reversible |
+| `20261216400000_daily_collected.sql` | Reports: money received per day, so the Overview shows income on the day it was paid |
 
 **Hosted project:** link it once, then push the migrations.
 
