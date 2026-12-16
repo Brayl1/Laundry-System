@@ -26,7 +26,7 @@ export function OverviewPage() {
         <div className="space-y-5">
           <InventoryAlerts />
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <StatTile index={0} label="Today's Income" value={overview.today.income} format={peso} icon={<DollarSign />} tone="bg-green-100 text-green-700" />
+            <StatTile index={0} label="Today's Income" value={overview.today.income} format={peso} caption="money received today" icon={<DollarSign />} tone="bg-green-100 text-green-700" />
             <StatTile index={1} label="Today's Orders" value={overview.today.orders} format={integer} icon={<ShoppingBag />} tone="bg-blue-100 text-blue-700" />
             <StatTile index={2} label="Active Orders" value={overview.active.length} format={integer} caption="pending or washing" icon={<ClipboardList />} tone="bg-amber-100 text-amber-700" />
             <StatTile
@@ -41,7 +41,7 @@ export function OverviewPage() {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-3">
-            <Card title="Last 7 days" className="lg:col-span-2">
+            <Card title="Money received, last 7 days" className="lg:col-span-2">
               <DailyChart data={overview.week.daily} />
             </Card>
             <Card title="Machines" actions={<Link to="/admin/machines" className="text-sm text-blue-700 hover:underline">Manage</Link>}>

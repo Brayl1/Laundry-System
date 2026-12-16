@@ -6,7 +6,7 @@ function raw(overrides: Partial<RawReport> = {}): RawReport {
     total_orders: 1,
     total_weight: 6,
     total_income: 160,
-    daily: [{ date: '2025-10-15', income: 160, orders: 1 }],
+    daily: [{ date: '2025-10-15', income: 160, orders: 1, collected: 160 }],
     payment_counts: { cash: 0, qr: 1 },
     collected: { cash: 0, qr: 160 },
     mix: { walk_in: 1, returning: 0, self_service: 0, full_service: 1 },
@@ -30,8 +30,17 @@ describe('buildReport', () => {
       walkIn: 1,
       fullService: 1,
     })
-    expect(summary.daily).toEqual([{ date: '2025-10-15', label: 'Oct 15', income: 160, orders: 1 }])
+    expect(summary.daily).toEqual([{ date: '2025-10-15', label: 'Oct 15', income: 160, orders: 1, collected: 160 }])
     expect(collected).toEqual({ cash: 0, qr: 160 })
+  })
+
+  it('counts money received on a day with no new orders', () => {
+    const { summary } = buildReport(
+      raw({ daily: [{ date: '2025-10-10', income: 300, orders: 1, collected: 100 }, { date: '2025-10-15', income: 0, orders: 0, collected: 200 }] }),
+      rangeStart('7d', now),
+      now,
+    )
+    expect(summary.daily.at(-1)).toMatchObject({ date: '2025-10-15', orders: 0, income: 0, collected: 200 })
   })
 
   it('fills empty days inside a fixed range', () => {

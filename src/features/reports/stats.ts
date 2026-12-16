@@ -24,6 +24,8 @@ export interface DailyPoint {
   label: string
   income: number
   orders: number
+  /** Money received that day (payments on any order, and on credit), by the day it was paid. */
+  collected: number
 }
 
 export interface ReportSummary {
@@ -57,7 +59,7 @@ export interface RawReport {
   total_orders: number
   total_weight: number
   total_income: number
-  daily: { date: string; income: number; orders: number }[]
+  daily: { date: string; income: number; orders: number; collected?: number }[]
   /** Number of payments per method. */
   payment_counts: Record<PaymentMethod, number>
   /** Money received per method. */
@@ -98,11 +100,11 @@ export function buildReport(raw: RawReport, start: Date | null, now = new Date()
   const byDay = new Map<string, DailyPoint>()
   if (start) {
     for (const d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) {
-      byDay.set(localDateKey(d), { date: localDateKey(d), label: dayLabel(d), income: 0, orders: 0 })
+      byDay.set(localDateKey(d), { date: localDateKey(d), label: dayLabel(d), income: 0, orders: 0, collected: 0 })
     }
   }
   for (const p of raw.daily) {
-    byDay.set(p.date, { date: p.date, label: dayLabel(parseDateKey(p.date)), income: round2(Number(p.income)), orders: Number(p.orders) })
+    byDay.set(p.date, { date: p.date, label: dayLabel(parseDateKey(p.date)), income: round2(Number(p.income)), orders: Number(p.orders), collected: round2(Number(p.collected ?? 0)) })
   }
 
   const totalOrders = Number(raw.total_orders)

@@ -22,11 +22,13 @@ export function useOverview() {
     const start = rangeStart('7d')
     Promise.all([fetchReport(start), fetchActiveOrders(), fetchRecentOrders(6), fetchMachines()])
       .then(([report, active, recent, machines]) => {
-        const week = report.summary
+        // Income on the Overview is money received, on the day it was paid: a payment today on an
+        // older order, or on a customer's credit, counts today.
+        const week = { ...report.summary, daily: report.summary.daily.map((d) => ({ ...d, income: d.collected })) }
         const todayPoint = week.daily.at(-1)
         setOverview({
           week,
-          today: { income: todayPoint?.income ?? 0, orders: todayPoint?.orders ?? 0 },
+          today: { income: todayPoint?.collected ?? 0, orders: todayPoint?.orders ?? 0 },
           active,
           recent,
           machines,
