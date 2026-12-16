@@ -10,21 +10,24 @@ import { useAuth } from './useAuth'
 
 type Audience = 'staff' | 'admin'
 
-const copy: Record<Audience, { title?: string; subtitle: string; demo: [string, string]; switchTo: string; switchLabel: string }> = {
+const copy: Record<Audience, { title?: string; subtitle: string; switchTo: string; switchLabel: string }> = {
   staff: {
     subtitle: 'Sign in to continue',
-    demo: ['cashier2', 'pass123'],
     switchTo: '/admin/login',
     switchLabel: 'Admin? Sign in to the admin panel',
   },
   admin: {
     title: 'Admin Panel',
     subtitle: 'Sign in to manage your shop',
-    demo: ['cashier1', 'pass123'],
     switchTo: '/login',
     switchLabel: 'Cashier? Go to the staff login',
   },
 }
+
+/** Seed accounts, shown only when running locally. `import.meta.env.DEV` is false in a build, so these never ship. */
+const demo: Record<Audience, [string, string]> | null = import.meta.env.DEV
+  ? { staff: ['cashier2', 'pass123'], admin: ['cashier1', 'pass123'] }
+  : null
 
 /** One login screen, two entrances: `/login` for staff and `/admin/login` for admins. */
 export function LoginPage({ audience = 'staff' }: { audience?: Audience }) {
@@ -119,10 +122,13 @@ export function LoginPage({ audience = 'staff' }: { audience?: Audience }) {
             <Button type="submit" variant={isAdminLogin ? 'primary' : 'blue'} fullWidth loading={submitting}>
               Login
             </Button>
-            <p className="border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
-              Demo credentials: <span className="font-mono">{text.demo[0]}</span> /{' '}
-              <span className="font-mono">{text.demo[1]}</span>
-            </p>
+            {/* Only on a developer's machine: a live shop must never show a password on its login page. */}
+            {demo && (
+              <p className="border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
+                Demo credentials: <span className="font-mono">{demo[audience][0]}</span> /{' '}
+                <span className="font-mono">{demo[audience][1]}</span>
+              </p>
+            )}
           </form>
         )}
 

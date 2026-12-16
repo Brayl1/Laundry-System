@@ -98,6 +98,17 @@ real use.
 
 A username maps to the sign-in email `username@laundry.local`.
 
+### Before going live (handing the shop over)
+
+1. **Change every demo password.** The seed creates `cashier1` (an **admin**) and `cashier2`, both with `pass123`.
+   Sign in as an admin, open **Admin → Staff**, and use **Password** on each account, or deactivate/delete the ones
+   the shop will not use. The login page only shows demo credentials when running locally (`npm run dev`).
+2. **Set the shop up** in the admin panel: **Branding** (name, tagline, color, PNG logo), **Shop Info** (receipt),
+   **Pricing & Add-ons**, **Machines**, **Payment QR**, **Shelves**, and the **Credit Ledger** daily interest (0% = off).
+3. In the Supabase dashboard, turn on **Authentication → Leaked password protection**.
+4. Daily ledger interest runs at 00:05 Philippine time through `pg_cron` (enabled by
+   `20261216300000_ledger_interest.sql`); opening the Credit Ledger page also adds any interest that is due.
+
 ## Scripts
 
 | Command | What it does |
@@ -132,6 +143,7 @@ The schema lives in `supabase/migrations`, applied in filename order:
 | `20261216200000_admin_crud.sql` | Admin edits and deletes customers (only ones with no history), renames and deletes staff (only accounts with no history) |
 | `20261216300000_ledger_interest.sql` | Daily interest on the Credit Ledger: admin-set rate, one interest charge per customer per day (pg_cron at 00:05 Manila), reversible |
 | `20261216400000_daily_collected.sql` | Reports: money received per day, so the Overview shows income on the day it was paid |
+| `20261216500000_hardening.sql` | Signed-out visitors can only read branding and track orders; fixed search_path; indexes on foreign keys |
 
 **Hosted project:** link it once, then push the migrations.
 
