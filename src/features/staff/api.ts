@@ -39,3 +39,12 @@ export async function setStaffActive(id: string, active: boolean): Promise<void>
 export async function resetStaffPassword(id: string, password: string): Promise<void> {
   check(await supabase.rpc('admin_reset_staff_password', { p_id: id, p_password: password }))
 }
+
+export async function renameStaff(id: string, displayName: string): Promise<void> {
+  check(await supabase.rpc('admin_rename_staff', { p_id: id, p_display_name: displayName.trim() }))
+}
+
+/** Only for accounts with no orders or history; the server says so otherwise. */
+export async function deleteStaff(id: string): Promise<void> {
+  check(await supabase.rpc('admin_delete_staff', { p_id: id }))
+}

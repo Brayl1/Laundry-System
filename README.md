@@ -129,6 +129,7 @@ The schema lives in `supabase/migrations`, applied in filename order:
 | `20261107000000_payment_qr.sql` | Payment QR codes set up by the admin (name, picture, on or off); each QR payment records which code it went to |
 | `20261216000000_branding.sql` | Web name, tagline and brand color in settings; `get_branding()` lets the login page read them before sign-in |
 | `20261216100000_branding_logo.sql` | PNG logo for branding: public `branding` bucket (PNG only, 1 MB), admin-only upload and remove |
+| `20261216200000_admin_crud.sql` | Admin edits and deletes customers (only ones with no history), renames and deletes staff (only accounts with no history) |
 
 **Hosted project:** link it once, then push the migrations.
 

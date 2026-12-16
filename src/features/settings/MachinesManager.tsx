@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Plus, Trash2, WashingMachine } from 'lucide-react'
+import { Check, Pencil, Plus, Trash2, WashingMachine, X } from 'lucide-react'
 import type { Machine, MachineStatus } from '@/lib/types'
-import { Badge, Button, Card, ErrorNote, Input, type BadgeTone } from '@/shared/ui'
-import { createMachine, deleteMachine, updateMachineStatus } from './api'
+import { Badge, Button, Card, ConfirmModal, ErrorNote, Input, type BadgeTone } from '@/shared/ui'
+import { createMachine, deleteMachine, updateMachine, updateMachineStatus } from './api'
 import { useSaveState } from './useSaveState'
 
 export const machineStatusMeta: Record<MachineStatus, { label: string; tone: BadgeTone }> = {
@@ -23,6 +23,19 @@ export function MachinesManager({ machines, editable, onChanged }: MachinesManag
   const [label, setLabel] = useState('')
   const [machineType, setMachineType] = useState<'washer' | 'dryer'>('washer')
   const { saving, error, run } = useSaveState()
+  const [editing, setEditing] = useState<{ id: string; label: string; machineType: 'washer' | 'dryer' } | null>(null)
+  const [deleting, setDeleting] = useState<Machine | null>(null)
+
+  async function saveEdit(e: FormEvent) {
+    e.preventDefault()
+    if (!editing) return
+    const target = editing
+    const ok = await run(() => updateMachine(target.id, { label: target.label, machineType: target.machineType }))
+    if (ok) {
+      setEditing(null)
+      onChanged()
+    }
+  }
 
   const act = (action: () => Promise<void>) => run(action).then((ok) => ok && onChanged())
 
@@ -46,38 +59,78 @@ export function MachinesManager({ machines, editable, onChanged }: MachinesManag
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="flex items-center gap-3 rounded-lg border border-slate-200 px-3 py-2"
+              className="rounded-lg border border-slate-200 px-3 py-2"
             >
-              <WashingMachine className="size-5 text-slate-500" aria-hidden />
-              <span className="flex-1 text-sm">
-                {m.label}
-                {m.machine_type === 'dryer' && <span className="ml-2 text-xs text-slate-500">dryer</span>}
-              </span>
-              {editable ? (
-                <select
-                  value={m.status}
-                  onChange={(e) => act(() => updateMachineStatus(m.id, e.target.value as MachineStatus))}
-                  aria-label={`Status of ${m.label}`}
-                  className="rounded-md bg-slate-100 px-2 py-1 text-xs focus:outline-none"
-                >
-                  {Object.entries(machineStatusMeta).map(([value, meta]) => (
-                    <option key={value} value={value}>
-                      {meta.label}
-                    </option>
-                  ))}
-                </select>
+              {editing?.id === m.id ? (
+                <form onSubmit={saveEdit} className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={editing.label}
+                    onChange={(e) => setEditing({ ...editing, label: e.target.value })}
+                    aria-label="Machine label"
+                    required
+                    autoFocus
+                    className="h-9 min-w-0 flex-1 rounded-md bg-slate-100 px-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-200"
+                  />
+                  <select
+                    value={editing.machineType}
+                    onChange={(e) => setEditing({ ...editing, machineType: e.target.value as 'washer' | 'dryer' })}
+                    aria-label="Machine type"
+                    className="h-9 rounded-md bg-slate-100 px-2 text-sm focus:outline-none"
+                  >
+                    <option value="washer">Washer</option>
+                    <option value="dryer">Dryer</option>
+                  </select>
+                  <button type="submit" className="inline-flex size-9 items-center justify-center rounded-md text-green-700 hover:bg-green-50" aria-label="Save machine">
+                    <Check className="size-4" />
+                  </button>
+                  <button type="button" onClick={() => setEditing(null)} className="inline-flex size-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100" aria-label="Cancel edit">
+                    <X className="size-4" />
+                  </button>
+                </form>
               ) : (
-                <Badge tone={machineStatusMeta[m.status].tone}>{machineStatusMeta[m.status].label}</Badge>
-              )}
-              {editable && (
-                <button
-                  type="button"
-                  onClick={() => act(() => deleteMachine(m.id))}
-                  className="inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600"
-                  aria-label={`Delete ${m.label}`}
-                >
-                  <Trash2 className="size-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <WashingMachine className="size-5 shrink-0 text-slate-500" aria-hidden />
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block truncate text-sm text-slate-900">{m.label}</span>
+                    <span className="block text-xs text-slate-500 capitalize">{m.machine_type}</span>
+                  </span>
+                  {editable ? (
+                    <select
+                      value={m.status}
+                      onChange={(e) => act(() => updateMachineStatus(m.id, e.target.value as MachineStatus))}
+                      aria-label={`Status of ${m.label}`}
+                      className="w-24 shrink-0 rounded-md bg-slate-100 px-1.5 py-1 text-xs focus:outline-none"
+                    >
+                      {Object.entries(machineStatusMeta).map(([value, meta]) => (
+                        <option key={value} value={value}>
+                          {meta.label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <Badge tone={machineStatusMeta[m.status].tone}>{machineStatusMeta[m.status].label}</Badge>
+                  )}
+                  {editable && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setEditing({ id: m.id, label: m.label, machineType: m.machine_type as 'washer' | 'dryer' })}
+                        className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                        aria-label={`Edit ${m.label}`}
+                      >
+                        <Pencil className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleting(m)}
+                        className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600"
+                        aria-label={`Delete ${m.label}`}
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
               )}
             </motion.li>
           ))}
@@ -101,6 +154,20 @@ export function MachinesManager({ machines, editable, onChanged }: MachinesManag
       <div className="mt-3">
         <ErrorNote message={error} />
       </div>
+      <ConfirmModal
+        open={deleting !== null}
+        title="Delete machine"
+        onClose={() => setDeleting(null)}
+        onConfirm={async () => {
+          if (!deleting) return
+          await deleteMachine(deleting.id)
+          onChanged()
+        }}
+      >
+        <p>
+          Delete <strong>{deleting?.label}</strong>? Past orders keep showing the machine they used.
+        </p>
+      </ConfirmModal>
     </Card>
   )
 }

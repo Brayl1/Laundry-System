@@ -9,3 +9,4 @@ export { Badge, CustomerCell, ErrorNote, FadeIn, PageHeader, PageLoader, Spinner
 export { MachinePorthole } from './MachinePorthole'
 export { MachinePicker } from './MachinePicker'
 export { CommandPalette, PaletteButton, type PaletteCommand } from './CommandPalette'
+export { ConfirmModal } from './ConfirmModal'

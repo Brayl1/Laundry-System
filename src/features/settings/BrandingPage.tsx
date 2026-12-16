@@ -16,6 +16,7 @@ import { cn } from '@/shared/cn'
 import { BrandMark } from '@/shared/layout/BrandMark'
 import { Button, Card, ErrorNote, FadeIn, Input, PageHeader } from '@/shared/ui'
 import { updateSettings } from './api'
+import { PhonePreview } from './PhonePreview'
 import { SavedNote } from './SavedNote'
 import { useSaveState } from './useSaveState'
 
@@ -33,6 +34,7 @@ export function BrandingPage() {
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logoError, setLogoError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const [savedVersion, setSavedVersion] = useState(0)
   const [hexText, setHexText] = useState(branding.color)
   const { saving, saved, error, run } = useSaveState()
 
@@ -103,6 +105,7 @@ export function BrandingPage() {
       setBranding(next)
       setLogoFile(null)
       setValues(next)
+      setSavedVersion((n) => n + 1)
     })
   }
 
@@ -114,7 +117,8 @@ export function BrandingPage() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,48rem)_auto] xl:items-start">
+      <div className="min-w-0">
       <PageHeader title="Branding" subtitle="The name, tagline and color of this web app. Shown on every screen and the login page." />
       <FadeIn>
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -236,6 +240,10 @@ export function BrandingPage() {
           </div>
         </form>
       </FadeIn>
+      </div>
+      <div className="hidden lg:block xl:sticky xl:top-6">
+        <PhonePreview color={values.color} version={savedVersion} />
+      </div>
     </div>
   )
 }

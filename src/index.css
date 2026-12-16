@@ -23,6 +23,21 @@ kbd {
   font-family: var(--font-sans);
 }
 
+/* Phones: a table marked .stack-table shows each row as a card, cells stacked, header hidden. */
+@media (width < 48rem) {
+  .stack-table thead {
+    display: none;
+  }
+  .stack-table tr {
+    display: block;
+    padding: 0.75rem 0.25rem;
+  }
+  .stack-table td {
+    display: block;
+    padding-block: 0.25rem;
+  }
+}
+
 /* Receipts and reports are printed on plain paper. */
 @media print {
   html,

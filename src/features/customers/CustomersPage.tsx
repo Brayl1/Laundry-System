@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Search } from 'lucide-react'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { formatDateTime, peso } from '@/lib/format'
-import { Button, Card, ErrorNote, Input, PageHeader, PageLoader } from '@/shared/ui'
-import { CUSTOMERS_PAGE_SIZE, fetchCustomerStats, type CustomerPage } from './api'
+import { Button, Card, ConfirmModal, ErrorNote, Input, PageHeader, PageLoader } from '@/shared/ui'
+import { CUSTOMERS_PAGE_SIZE, deleteCustomer, fetchCustomerStats, type CustomerPage, type CustomerStat } from './api'
+import { CustomerFormModal } from './CustomerFormModal'
 
 export function CustomersPage() {
   const [query, setQuery] = useState('')
@@ -10,6 +11,9 @@ export function CustomersPage() {
   const [page, setPage] = useState(0)
   const [data, setData] = useState<CustomerPage | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [editing, setEditing] = useState<CustomerStat | null | undefined>(undefined)
+  const [deleting, setDeleting] = useState<CustomerStat | null>(null)
+  const [reload, setReload] = useState(0)
 
   // Wait for a pause in typing, then ask the database for one page.
   useEffect(() => {
@@ -33,7 +37,7 @@ export function CustomersPage() {
     return () => {
       cancelled = true
     }
-  }, [search, page])
+  }, [search, page, reload])
 
   const visible = data?.rows ?? []
   const pages = data ? Math.max(1, Math.ceil(data.total / CUSTOMERS_PAGE_SIZE)) : 1
@@ -43,6 +47,11 @@ export function CustomersPage() {
       <PageHeader
         title="Customers"
         subtitle={data ? `${data.total} returning customers, highest spenders first` : 'Returning customers'}
+        actions={
+          <Button icon={<Plus className="size-4" />} onClick={() => setEditing(null)}>
+            Add customer
+          </Button>
+        }
       />
       <Card className="mb-4 p-4">
         <Input
@@ -65,10 +74,10 @@ export function CustomersPage() {
         </Card>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-          <table className="w-full min-w-[40rem] text-left text-sm">
+          <table className="stack-table w-full text-left text-sm md:min-w-[46rem]">
             <thead className="border-b border-slate-200 text-xs text-slate-600">
               <tr>
-                {['Customer', 'Phone', 'Orders', 'Total spent', 'Last order'].map((c) => (
+                {['Customer', 'Phone', 'Orders', 'Total spent', 'Last order', ''].map((c) => (
                   <th key={c} scope="col" className="px-4 py-3 font-medium">
                     {c}
                   </th>
@@ -78,11 +87,33 @@ export function CustomersPage() {
             <tbody>
               {visible.map((c) => (
                 <tr key={c.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
-                  <td className="px-4 py-3 font-medium text-slate-900">{c.name}</td>
+                  <td className="px-4 py-3">
+                    <p className="font-medium text-slate-900">{c.name}</p>
+                    {c.address && <p className="text-xs text-slate-500">{c.address}</p>}
+                  </td>
                   <td className="px-4 py-3 font-mono text-xs">{c.phone}</td>
-                  <td className="px-4 py-3 tabular-nums">{c.orderCount}</td>
+                  <td className="px-4 py-3 tabular-nums">
+                    {c.orderCount}
+                    <span className="text-slate-500 md:hidden"> orders</span>
+                  </td>
                   <td className="px-4 py-3 tabular-nums">{peso(c.totalSpent)}</td>
                   <td className="px-4 py-3 whitespace-nowrap text-slate-600">{c.lastOrderAt ? formatDateTime(c.lastOrderAt) : '–'}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-start gap-1 md:justify-end">
+                      <Button variant="ghost" size="sm" icon={<Pencil className="size-3.5" />} onClick={() => setEditing(c)} aria-label={`Edit ${c.name}`}>
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghostDanger"
+                        size="sm"
+                        icon={<Trash2 className="size-3.5" />}
+                        onClick={() => setDeleting(c)}
+                        aria-label={`Delete ${c.name}`}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -105,6 +136,29 @@ export function CustomersPage() {
           </div>
         </div>
       )}
+
+      <CustomerFormModal
+        customer={editing}
+        onClose={() => setEditing(undefined)}
+        onSaved={() => {
+          setEditing(undefined)
+          setReload((n) => n + 1)
+        }}
+      />
+      <ConfirmModal
+        open={deleting !== null}
+        title="Delete customer"
+        onClose={() => setDeleting(null)}
+        onConfirm={async () => {
+          if (!deleting) return
+          await deleteCustomer(deleting.id)
+          setReload((n) => n + 1)
+        }}
+      >
+        <p>
+          Delete <strong>{deleting?.name}</strong>? Customers with orders or ledger entries cannot be deleted, so their history stays correct.
+        </p>
+      </ConfirmModal>
     </div>
   )
 }

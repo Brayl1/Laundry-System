@@ -78,6 +78,18 @@ export async function updateSupplyRules(id: string, patch: { lowThreshold?: numb
   if (error) throw new Error(error.message)
 }
 
+/** Rename a supply or change its unit, alert level and per-kilo use. Stock changes only through restocks. */
+export async function updateSupply(id: string, s: Omit<SupplyInput, 'stock'>): Promise<void> {
+  const { error } = await db
+    .from('supplies')
+    .update({ name: s.name.trim(), unit: s.unit.trim() || 'ml', low_threshold: s.lowThreshold, usage_per_kg: s.usagePerKg })
+    .eq('id', id)
+    .select('id')
+    .single()
+  if (error?.code === '23505') throw new Error('A supply with that name already exists')
+  if (error) throw new Error(error.message)
+}
+
 /** Soft delete: the supply is hidden and no longer deducted, but its movements and history stay (issue #16). */
 export async function deleteSupply(id: string): Promise<void> {
   const { error } = await db.from('supplies').delete().eq('id', id)

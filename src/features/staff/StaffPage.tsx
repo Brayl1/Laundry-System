@@ -1,10 +1,10 @@
-import { useState } from 'react'
-import { KeyRound, Power, UserPlus } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { KeyRound, Pencil, Power, Trash2, UserPlus } from 'lucide-react'
 import type { Profile, UserRole } from '@/lib/types'
 import { useAuth } from '@/features/auth'
-import { Badge, Button, Card, ErrorNote, Modal, PageHeader, PageLoader } from '@/shared/ui'
+import { Badge, Button, Card, ConfirmModal, ErrorNote, Input, Modal, PageHeader, PageLoader } from '@/shared/ui'
 import { useLoad } from '@/shared/hooks/useLoad'
-import { fetchStaff, setStaffActive, setStaffRole } from './api'
+import { deleteStaff, fetchStaff, renameStaff, setStaffActive, setStaffRole } from './api'
 import { AddStaffModal, ResetPasswordModal } from './StaffFormModals'
 
 const joined = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -15,6 +15,8 @@ export function StaffPage() {
   const [adding, setAdding] = useState(false)
   const [resetting, setResetting] = useState<Profile | null>(null)
   const [deactivating, setDeactivating] = useState<Profile | null>(null)
+  const [renaming, setRenaming] = useState<Profile | null>(null)
+  const [deleting, setDeleting] = useState<Profile | null>(null)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -58,7 +60,7 @@ export function StaffPage() {
       ) : (
         <Card className="p-0">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-left text-sm">
+            <table className="stack-table w-full text-left text-sm md:min-w-[40rem]">
               <thead className="border-b border-slate-200 text-xs text-slate-600">
                 <tr>
                   {['Name', 'Role', 'Status', 'Added', 'Actions'].map((c) => (
@@ -100,7 +102,10 @@ export function StaffPage() {
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-slate-600">{joined(m.created_at)}</td>
                       <td className="px-4 py-3">
-                        <div className="flex gap-1">
+                        <div className="flex flex-wrap gap-1">
+                          <Button variant="ghost" size="sm" icon={<Pencil className="size-3.5" />} onClick={() => setRenaming(m)}>
+                            Rename
+                          </Button>
                           <Button variant="ghost" size="sm" icon={<KeyRound className="size-3.5" />} onClick={() => setResetting(m)}>
                             Password
                           </Button>
@@ -114,6 +119,11 @@ export function StaffPage() {
                                 Activate
                               </Button>
                             ))}
+                          {!isMe && (
+                            <Button variant="ghostDanger" size="sm" icon={<Trash2 className="size-3.5" />} disabled={busy} onClick={() => setDeleting(m)}>
+                              Delete
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -127,6 +137,29 @@ export function StaffPage() {
 
       <AddStaffModal open={adding} onClose={() => setAdding(false)} onCreated={staff.reload} />
       <ResetPasswordModal member={resetting} onClose={() => setResetting(null)} />
+      <RenameStaffModal
+        member={renaming}
+        onClose={() => setRenaming(null)}
+        onSaved={async () => {
+          setRenaming(null)
+          await staff.reload()
+        }}
+      />
+      <ConfirmModal
+        open={deleting !== null}
+        title="Delete account?"
+        onClose={() => setDeleting(null)}
+        onConfirm={async () => {
+          if (!deleting) return
+          await deleteStaff(deleting.id)
+          await staff.reload()
+        }}
+      >
+        <p>
+          Delete <strong>{deleting?.display_name}</strong> (@{deleting?.username}) for good? This only works for accounts that never took an
+          order. For anyone with history, use Deactivate instead.
+        </p>
+      </ConfirmModal>
       <Modal
         open={deactivating !== null}
         onClose={() => setDeactivating(null)}
@@ -148,5 +181,52 @@ export function StaffPage() {
         </p>
       </Modal>
     </div>
+  )
+}
+
+function RenameStaffModal({ member, onClose, onSaved }: { member: Profile | null; onClose: () => void; onSaved: () => void }) {
+  const [name, setName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [shownFor, setShownFor] = useState<string | null>(null)
+
+  // Fill the field each time the dialog opens for someone.
+  if (member && shownFor !== member.id) {
+    setShownFor(member.id)
+    setName(member.display_name)
+    setError(null)
+  }
+  if (!member && shownFor !== null) setShownFor(null)
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!member) return
+    setSaving(true)
+    setError(null)
+    try {
+      await renameStaff(member.id, name)
+      onSaved()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Save failed')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal open={member !== null} onClose={onClose} title="Rename staff">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input label="Display name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} required autoFocus />
+        <ErrorNote message={error} />
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="outline" onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={saving}>
+            Save
+          </Button>
+        </div>
+      </form>
+    </Modal>
   )
 }

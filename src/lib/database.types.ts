@@ -162,7 +162,7 @@ isOneToOne: false
           Views: {
             "customer_stats": {
                   Row: {
-                    "created_at": string | null,"id": string | null,"last_order_at": string | null,"name": string | null,"order_count": number | null,"phone": string | null,"total_spent": number | null
+                    "created_at": string | null,"id": string | null,"last_order_at": string | null,"name": string | null,"order_count": number | null,"phone": string | null,"total_spent": number | null,"address": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -205,6 +205,12 @@ isOneToOne: false
                            },
 "admin_set_staff_active":
 { Args: { "p_active": boolean,"p_id": string }; Returns: undefined
+                           },
+"admin_rename_staff":
+{ Args: { "p_display_name": string,"p_id": string }; Returns: undefined
+                           },
+"admin_delete_staff":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "admin_set_staff_role":
 { Args: { "p_id": string,"p_role": Database["public"]['Enums']["user_role"] }; Returns: undefined

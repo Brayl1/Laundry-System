@@ -3,7 +3,7 @@ import { motion, type HTMLMotionProps } from 'motion/react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '../cn'
 
-type Variant = 'primary' | 'blue' | 'success' | 'outline' | 'ghost' | 'danger'
+type Variant = 'primary' | 'blue' | 'success' | 'outline' | 'ghost' | 'danger' | 'ghostDanger'
 type Size = 'sm' | 'md' | 'lg'
 
 const variants: Record<Variant, string> = {
@@ -13,6 +13,7 @@ const variants: Record<Variant, string> = {
   outline: 'border border-slate-200 bg-white text-slate-900 hover:bg-slate-50 disabled:text-slate-400',
   ghost: 'text-slate-700 hover:bg-slate-100 disabled:text-slate-400',
   danger: 'bg-red-600 text-white hover:bg-red-700 disabled:bg-red-300',
+  ghostDanger: 'text-red-700 hover:bg-red-50 disabled:text-slate-400',
 }
 
 const sizes: Record<Size, string> = {

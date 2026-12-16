@@ -59,9 +59,12 @@ export function AdminShell() {
         >
           <Menu className="size-5" />
         </button>
-        <Link to="/admin" className="flex items-center gap-2.5">
+        <Link to="/admin" className="flex min-w-0 items-center gap-2.5">
           <BrandMark tone="dark" />
-          <span className="font-medium text-slate-900">Admin Panel</span>
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate font-medium text-slate-900">{appName}</span>
+            <span className="block text-xs text-slate-500">Admin Panel</span>
+          </span>
         </Link>
       </header>
 

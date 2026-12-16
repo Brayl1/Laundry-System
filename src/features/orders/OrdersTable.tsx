@@ -18,7 +18,49 @@ interface OrdersTableProps {
 
 export function OrdersTable({ orders, onStatusChange, onPrint, onPay, onOpen }: OrdersTableProps) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+    <>
+    {/* Phones: one card per order instead of a wide table. */}
+    <ul className="space-y-3 md:hidden">
+      {orders.map((o) => (
+        <li key={o.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => onOpen(o)}
+                className="font-mono text-xs font-medium text-blue-700 underline-offset-2 hover:underline"
+                aria-label={`Open details of ${o.code}`}
+              >
+                {o.code}
+              </button>
+              <p className="text-xs text-slate-500">{formatDateTime(o.createdAt)}</p>
+            </div>
+            <p className="text-base font-medium tabular-nums text-slate-900">{peso(o.total)}</p>
+          </div>
+          <div className="mt-3">
+            <CustomerCell name={o.customerName} phone={o.customerPhone} fallback={customerTypeLabel[o.customerType]} />
+          </div>
+          <p className="mt-2 text-xs text-slate-600">
+            {serviceTypeLabel[o.serviceType]} · {o.weightKg} kg · {paymentLabel(o.paymentMethod)}
+            {o.machineLabel ? ` · ${o.machineLabel}` : ''}
+            {o.cashierName ? ` · ${o.cashierName}` : ''}
+          </p>
+          {o.balance > 0 && <p className="mt-1 text-xs font-medium text-red-700">{paidStatusLabel(o)}, owes {peso(o.balance)}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <StatusSelect value={o.status} orderCode={o.code} onChange={(st) => onStatusChange(o.id, st)} />
+            <Button variant="ghost" size="sm" icon={<Printer className="size-3.5" />} onClick={() => onPrint(o)}>
+              Print
+            </Button>
+            {o.balance > 0 && (
+              <Button variant="success" size="sm" onClick={() => onPay(o)}>
+                Add payment
+              </Button>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+    <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
       <table className="w-full min-w-[64rem] text-left text-sm">
         <thead className="border-b border-slate-200 text-xs font-medium text-slate-600">
           <tr>
@@ -84,5 +126,6 @@ export function OrdersTable({ orders, onStatusChange, onPrint, onPay, onOpen }: 
         </tbody>
       </table>
     </div>
+    </>
   )
 }

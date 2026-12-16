@@ -94,7 +94,7 @@ export function LedgerPage() {
             </Card>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
-              <table className="w-full min-w-[46rem] text-left text-sm">
+              <table className="stack-table w-full text-left text-sm md:min-w-[46rem]">
                 <thead className="border-b border-slate-200 text-xs text-slate-600">
                   <tr>
                     {['Customer', 'Balance', 'Next due', 'Actions'].map((c) => (

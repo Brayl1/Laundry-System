@@ -51,6 +51,17 @@ export async function updateMachineStatus(id: string, status: MachineStatus): Pr
   unwrap(await supabase.from('machines').update({ status }).eq('id', id).select('id').single())
 }
 
+export async function updateMachine(id: string, patch: { label: string; machineType: 'washer' | 'dryer' }): Promise<void> {
+  const res = await supabase
+    .from('machines')
+    .update({ label: patch.label.trim(), machine_type: patch.machineType })
+    .eq('id', id)
+    .select('id')
+    .single()
+  if (res.error?.code === '23505') throw new Error('A machine with that label already exists')
+  unwrap(res)
+}
+
 /** Soft delete: old orders keep the machine they used (issue #16). */
 export async function deleteMachine(id: string): Promise<void> {
   unwrap(await supabase.from('machines').delete().eq('id', id))

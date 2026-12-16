@@ -1,16 +1,18 @@
 import { useState, type FormEvent } from 'react'
-import { PackagePlus, Trash2, Wrench } from 'lucide-react'
+import { PackagePlus, Pencil, Trash2, Wrench } from 'lucide-react'
 import type { Machine } from '@/lib/types'
 import { cn } from '@/shared/cn'
 import { useLoad } from '@/shared/hooks/useLoad'
 import { useSaveState } from '@/features/settings/useSaveState'
-import { Badge, Button, Card, ErrorNote, Input, PageHeader, PageLoader } from '@/shared/ui'
+import { Badge, Button, Card, ConfirmModal, ErrorNote, Input, Modal, PageHeader, PageLoader } from '@/shared/ui'
 import { isLow, isServiceDue, isServiceSoon, loadsLeft, ordersLeft, type Supply } from './alerts'
-import { createSupply, deleteSupply, fetchInventory, markServiced, restockSupply, setServiceInterval } from './api'
+import { createSupply, deleteSupply, fetchInventory, markServiced, restockSupply, setServiceInterval, updateSupply } from './api'
 
 export function InventoryPage() {
   const inventory = useLoad(fetchInventory)
   const { saving, error, run } = useSaveState()
+  const [editingSupply, setEditingSupply] = useState<Supply | null>(null)
+  const [deletingSupply, setDeletingSupply] = useState<Supply | null>(null)
   const act = (action: () => Promise<void>) =>
     run(action).then((ok) => {
       if (ok) inventory.reload()
@@ -32,7 +34,7 @@ export function InventoryPage() {
             ) : (
               <ul className="space-y-3">
                 {inventory.data.supplies.map((s) => (
-                  <SupplyRow key={s.id} supply={s} busy={saving} onRestock={(n) => act(() => restockSupply(s.id, n))} onDelete={() => act(() => deleteSupply(s.id))} />
+                  <SupplyRow key={s.id} supply={s} busy={saving} onRestock={(n) => act(() => restockSupply(s.id, n))} onEdit={() => setEditingSupply(s)} onDelete={() => setDeletingSupply(s)} />
                 ))}
               </ul>
             )}
@@ -59,11 +61,45 @@ export function InventoryPage() {
           </Card>
         </div>
       )}
+      <EditSupplyModal
+        supply={editingSupply}
+        onClose={() => setEditingSupply(null)}
+        onSaved={() => {
+          setEditingSupply(null)
+          inventory.reload()
+        }}
+      />
+      <ConfirmModal
+        open={deletingSupply !== null}
+        title="Delete supply"
+        onClose={() => setDeletingSupply(null)}
+        onConfirm={async () => {
+          if (!deletingSupply) return
+          await deleteSupply(deletingSupply.id)
+          inventory.reload()
+        }}
+      >
+        <p>
+          Delete <strong>{deletingSupply?.name}</strong>? It stops being deducted, and its stock history stays on record.
+        </p>
+      </ConfirmModal>
     </div>
   )
 }
 
-function SupplyRow({ supply: s, busy, onRestock, onDelete }: { supply: Supply; busy: boolean; onRestock: (n: number) => void; onDelete: () => void }) {
+function SupplyRow({
+  supply: s,
+  busy,
+  onRestock,
+  onEdit,
+  onDelete,
+}: {
+  supply: Supply
+  busy: boolean
+  onRestock: (n: number) => void
+  onEdit: () => void
+  onDelete: () => void
+}) {
   const [amount, setAmount] = useState('')
   const low = isLow(s)
   const left = ordersLeft(s)
@@ -104,7 +140,10 @@ function SupplyRow({ supply: s, busy, onRestock, onDelete }: { supply: Supply; b
         >
           Restock
         </Button>
-        <button type="button" onClick={onDelete} disabled={busy} className="ml-auto inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600" aria-label={`Delete ${s.name}`}>
+        <button type="button" onClick={onEdit} disabled={busy} className="ml-auto inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900" aria-label={`Edit ${s.name}`}>
+          <Pencil className="size-4" />
+        </button>
+        <button type="button" onClick={onDelete} disabled={busy} className="inline-flex size-10 items-center justify-center rounded-md text-slate-500 hover:bg-red-50 hover:text-red-600" aria-label={`Delete ${s.name}`}>
           <Trash2 className="size-4" />
         </button>
       </div>
@@ -193,5 +232,54 @@ function MachineRow({ machine: m, busy, onServiced, onInterval }: { machine: Mac
         )}
       </div>
     </li>
+  )
+}
+
+function EditSupplyModal({ supply, onClose, onSaved }: { supply: Supply | null; onClose: () => void; onSaved: () => void }) {
+  const [values, setValues] = useState({ name: '', unit: '', low: '', usage: '' })
+  const [shownFor, setShownFor] = useState<string | null>(null)
+  const { saving, error, run } = useSaveState()
+
+  // Fill the form each time the dialog opens for a supply.
+  if (supply && shownFor !== supply.id) {
+    setShownFor(supply.id)
+    setValues({ name: supply.name, unit: supply.unit, low: String(supply.lowThreshold), usage: String(supply.usagePerKg) })
+  }
+  if (!supply && shownFor !== null) setShownFor(null)
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    if (!supply) return
+    run(() =>
+      updateSupply(supply.id, {
+        name: values.name,
+        unit: values.unit,
+        lowThreshold: Math.max(0, Number(values.low) || 0),
+        usagePerKg: Math.max(0, Number(values.usage) || 0),
+      }),
+    ).then((ok) => ok && onSaved())
+  }
+
+  return (
+    <Modal open={supply !== null} onClose={onClose} title="Edit supply">
+      <form onSubmit={submit} className="space-y-4">
+        <Input label="Name" value={values.name} onChange={(e) => setValues((v) => ({ ...v, name: e.target.value }))} required autoFocus />
+        <div className="grid grid-cols-2 gap-3">
+          <Input label="Unit" value={values.unit} onChange={(e) => setValues((v) => ({ ...v, unit: e.target.value }))} required />
+          <Input label="Alert at" inputMode="decimal" value={values.low} onChange={(e) => setValues((v) => ({ ...v, low: e.target.value }))} />
+        </div>
+        <Input label="Use per kg (0 = not deducted)" inputMode="decimal" value={values.usage} onChange={(e) => setValues((v) => ({ ...v, usage: e.target.value }))} />
+        <p className="text-xs text-slate-500">To change the stock, use Restock. Every change to the stock is recorded.</p>
+        <ErrorNote message={error} />
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="outline" onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="submit" loading={saving}>
+            Save
+          </Button>
+        </div>
+      </form>
+    </Modal>
   )
 }

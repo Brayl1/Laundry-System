@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import { cn } from '../cn'
 import { motion } from 'motion/react'
 import { Check } from 'lucide-react'
 
@@ -18,13 +19,12 @@ export function Stepper({ steps, current }: StepperProps) {
           <Fragment key={label}>
             <li className="flex w-14 shrink-0 flex-col items-center gap-1.5" aria-current={active ? 'step' : undefined}>
               <motion.span
-                animate={{
-                  backgroundColor: done ? '#16a34a' : active ? '#2563eb' : '#e2e8f0',
-                  color: done || active ? '#ffffff' : '#64748b',
-                  scale: active ? 1.08 : 1,
-                }}
+                animate={{ scale: active ? 1.08 : 1 }}
                 transition={{ duration: 0.25 }}
-                className="flex size-8 items-center justify-center rounded-full text-xs font-medium"
+                className={cn(
+                  'flex size-8 items-center justify-center rounded-full text-xs font-medium transition-colors duration-300',
+                  done ? 'bg-green-600 text-white' : active ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500',
+                )}
               >
                 {done ? <Check className="size-4" strokeWidth={3} /> : i + 1}
               </motion.span>
