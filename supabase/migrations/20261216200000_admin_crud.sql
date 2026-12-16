@@ -9,7 +9,7 @@ select
   c.phone,
   c.created_at,
   count(o.id)::int                  as order_count,
-  coalesce(sum(o.total), 0)         as total_spent,
+  coalesce(sum(o.subtotal), 0)      as total_spent,
   max(o.created_at)                 as last_order_at,
   c.address
 from public.customers c
